@@ -228,73 +228,119 @@ alter table public.audit_logs enable row level security;
 alter table public.settings enable row level security;
 
 -- Profiles
+drop policy if exists "Profiles readable by authenticated users" on public.profiles;
 create policy "Profiles readable by authenticated users" on public.profiles
   for select using (auth.uid() = id or public.is_admin());
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile" on public.profiles
   for insert with check (auth.uid() = id);
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile" on public.profiles
   for update using (auth.uid() = id)
   with check (auth.uid() = id and role = (select role from public.profiles where id = auth.uid()));
 
 -- Categories, Locations, Settings (public read, admin write)
+drop policy if exists "Public read categories" on public.categories;
 create policy "Public read categories" on public.categories for select using (true);
+drop policy if exists "Public read locations" on public.locations;
 create policy "Public read locations" on public.locations for select using (true);
+drop policy if exists "Public read settings" on public.settings;
 create policy "Public read settings" on public.settings for select using (true);
+drop policy if exists "Admin update settings" on public.settings;
 create policy "Admin update settings" on public.settings for update using (public.is_admin());
 
 -- Items
+drop policy if exists "Public read non-removed items" on public.items;
 create policy "Public read non-removed items" on public.items
   for select using (status <> 'removed' or public.is_admin());
+drop policy if exists "Authenticated insert items" on public.items;
 create policy "Authenticated insert items" on public.items
   for insert with check (auth.uid() = user_id or public.is_admin());
+drop policy if exists "Owner or admin update items" on public.items;
 create policy "Owner or admin update items" on public.items
   for update using (auth.uid() = user_id or public.is_admin());
+drop policy if exists "Owner or admin delete items" on public.items;
 create policy "Owner or admin delete items" on public.items
   for delete using (auth.uid() = user_id or public.is_admin());
 
--- Claims
+-- Claims (claimant, listing owner, or admin can read/update)
+drop policy if exists "Claimant or admin read claims" on public.claims;
 create policy "Claimant or admin read claims" on public.claims
-  for select using (auth.uid() = claimant_id or public.is_admin());
+  for select using (
+    auth.uid() = claimant_id
+    or public.is_admin()
+    or exists (select 1 from public.items i where i.id = item_id and i.user_id = auth.uid())
+  );
+drop policy if exists "Authenticated insert claims" on public.claims;
 create policy "Authenticated insert claims" on public.claims
   for insert with check (auth.uid() = claimant_id);
+drop policy if exists "Claimant cancel or admin update claims" on public.claims;
 create policy "Claimant cancel or admin update claims" on public.claims
-  for update using (auth.uid() = claimant_id or public.is_admin());
+  for update using (
+    auth.uid() = claimant_id
+    or public.is_admin()
+    or exists (select 1 from public.items i where i.id = item_id and i.user_id = auth.uid())
+  );
 
--- Handovers
+-- Handovers (claimant, listing owner, or admin can read; listing owner or admin can insert)
+drop policy if exists "Claimant or admin read handovers" on public.handovers;
 create policy "Claimant or admin read handovers" on public.handovers
   for select using (
-    public.is_admin() or exists (
+    public.is_admin()
+    or exists (
       select 1 from public.claims c where c.id = claim_id and c.claimant_id = auth.uid()
     )
+    or exists (
+      select 1 from public.items i where i.id = item_id and i.user_id = auth.uid()
+    )
   );
+drop policy if exists "Admin insert handovers" on public.handovers;
 create policy "Admin insert handovers" on public.handovers
-  for insert with check (public.is_admin());
+  for insert with check (
+    public.is_admin()
+    or exists (
+      select 1 from public.items i where i.id = item_id and i.user_id = auth.uid()
+    )
+  );
 
 -- Messages (only participants can read/send)
+drop policy if exists "Participants read own messages" on public.messages;
 create policy "Participants read own messages" on public.messages
   for select using (auth.uid() = sender_id or auth.uid() = recipient_id);
+drop policy if exists "Authenticated send messages" on public.messages;
 create policy "Authenticated send messages" on public.messages
   for insert with check (auth.uid() = sender_id);
+drop policy if exists "Recipient marks read" on public.messages;
 create policy "Recipient marks read" on public.messages
   for update using (auth.uid() = recipient_id);
 
 -- Abuse Reports
+drop policy if exists "Authenticated create abuse report" on public.abuse_reports;
 create policy "Authenticated create abuse report" on public.abuse_reports
   for insert with check (auth.uid() = reporter_id);
+drop policy if exists "Admin read abuse reports" on public.abuse_reports;
 create policy "Admin read abuse reports" on public.abuse_reports
   for select using (public.is_admin());
+drop policy if exists "Admin update abuse reports" on public.abuse_reports;
+create policy "Admin update abuse reports" on public.abuse_reports
+  for update using (public.is_admin());
 
 -- Notifications
+drop policy if exists "User reads own notifications" on public.notifications;
 create policy "User reads own notifications" on public.notifications
   for select using (auth.uid() = user_id);
+drop policy if exists "Authenticated insert notifications" on public.notifications;
 create policy "Authenticated insert notifications" on public.notifications
   for insert with check (auth.role() = 'authenticated');
+drop policy if exists "User marks own notifications read" on public.notifications;
 create policy "User marks own notifications read" on public.notifications
   for update using (auth.uid() = user_id);
 
 -- Audit Logs
+drop policy if exists "Admin reads audit logs" on public.audit_logs;
 create policy "Admin reads audit logs" on public.audit_logs
   for select using (public.is_admin());
+drop policy if exists "Authenticated inserts audit logs" on public.audit_logs;
 create policy "Authenticated inserts audit logs" on public.audit_logs
   for insert with check (auth.role() = 'authenticated');
 
@@ -317,17 +363,47 @@ drop policy if exists "Authenticated delete own item photos" on storage.objects;
 create policy "Authenticated delete own item photos" on storage.objects
   for delete to authenticated using (bucket_id = 'item-photos' and auth.uid() = owner);
 
--- ============================================================================
--- PROMOTE ADMIN ACCOUNTS (also auto-assigned on signup by handle_new_user):
--- ============================================================================
+-- Backfill profiles for any users created before this schema was run
 insert into public.profiles (id, full_name, email, role)
 select
   id,
   coalesce(raw_user_meta_data->>'full_name', split_part(email, '@', 1)),
-  email,
-  'admin'
+  coalesce(email, ''),
+  case
+    when lower(coalesce(email, '')) in ('surajsah.ci25@bmsce.ac.in', 'manishg.ci25@bmsce.ac.in') then 'admin'
+    else 'user'
+  end
 from auth.users
-where lower(email) in ('surajsah.ci25@bmsce.ac.in', 'manishg.ci25@bmsce.ac.in')
 on conflict (id) do update
-  set role = 'admin',
-      email = excluded.email;
+  set role = case
+    when lower(coalesce(excluded.email, '')) in ('surajsah.ci25@bmsce.ac.in', 'manishg.ci25@bmsce.ac.in') then 'admin'
+    else public.profiles.role
+  end;
+
+-- Seed the 8 featured campus items into public.items (if an admin profile exists)
+insert into public.items (
+  report_type, title, category_id, location_id, description, occurred_at,
+  image_url, contact_preference, custody_location, private_details,
+  status, report_code, user_id, reporter_name
+)
+select
+  v.report_type, v.title, v.category_id, v.location_id, v.description, now() - (v.days_ago || ' days')::interval,
+  v.image_url, 'Through RECLAIM only', v.custody_location, v.private_details,
+  'active', v.report_code, p.id, coalesce(nullif(p.full_name, ''), 'Campus Admin')
+from (
+  values
+    ('lost',  'Nothing Phone (3a) White',              'cat_phones',   'loc_canteen',    'White transparent-back Nothing Phone with glyph lights. Last seen near the Canteen juice counter.', 0, 'assets/items/nothing-phone.jpg', '', '', 'RC-NP3A1'),
+    ('found', 'Black Frame Prescription Eyeglasses',   'cat_clothing', 'loc_auditorium', 'Black rectangular eyeglasses with silver side detailing found in the 3rd row of the Auditorium.', 1, 'assets/items/eyeglasses.jpg', 'Admin Block Lost & Found Counter', 'Silver cross emblem on temple hinge.', 'RC-EG4K2'),
+    ('found', 'SS Custom Cricket Bat (Blue Grip)',     'cat_sports',   'loc_sports',     'English willow SS Custom cricket bat with a bright blue grip left near the Sports Ground pavilion.', 1, 'assets/items/cricket-bat.jpg', 'Sports Department Office', 'Small black tape patch near the bottom of the handle.', 'RC-SS8B7'),
+    ('found', 'Student ID Card on Red Lanyard',        'cat_ids',      'loc_gate',       'Found a student ID card in a clear holder with a bright red lanyard near the Main Gate walkway.', 2, 'assets/items/id-card.jpg', 'Main Gate Security Cabin', 'Admission number 6457 printed on front.', 'RC-ID6L9'),
+    ('lost',  'Mi 10000mAh Matte Grey Power Bank',     'cat_phones',   'loc_library',    'Slim dark grey Xiaomi Mi power bank left plugged in near the Central Library reading desks.', 2, 'assets/items/power-bank.jpg', '', '', 'RC-MI5P3'),
+    ('lost',  'Casio fx-991ES PLUS Scientific Calculator', 'cat_lab',  'loc_classrooms', 'Black Casio fx-991ES PLUS (2nd edition) calculator misplaced after morning lecture in PJ Block.', 3, 'assets/items/calculator.jpg', '', '', 'RC-CS9E4'),
+    ('found', 'Navy Blue American Tourister Backpack', 'cat_bags',     'loc_bus',        'Navy blue American Tourister backpack with silver geometric stripes found near the Bus Bay.', 3, 'assets/items/backpack.jpg', 'Admin Block Lost & Found Counter', 'Contains a spiral notebook and USB-C cable inside front zip.', 'RC-AT2N8'),
+    ('found', 'Campus Electronics / Gear Item',        'cat_other',    'loc_labs',       'Found unattended near the Laboratories corridor and handed over to the campus lost property desk.', 4, 'assets/items/item-8.avif', 'Admin Block Lost & Found Counter', 'Handed in at evening lab closing.', 'RC-LB7T5')
+) as v(report_type, title, category_id, location_id, description, days_ago, image_url, custody_location, private_details, report_code)
+cross join lateral (
+  select id, full_name from public.profiles where role = 'admin' order by created_at asc limit 1
+) p
+on conflict (report_code) do nothing;
+
+notify pgrst, 'reload schema';

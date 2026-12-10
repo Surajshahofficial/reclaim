@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Claims — RECLAIM BMSCE</title>
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="icon" type="image/webp" href="assets/favicon.webp">
+  <link rel="apple-touch-icon" href="assets/favicon.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,18 +15,25 @@
   <!-- Sticky top navigation bar -->
   <header id="site-header"></header>
 
-  <!-- User's submitted claims list -->
+  <!-- User's submitted claims & incoming claim management -->
   <main class="container section-sm">
     <div class="page-header">
-      <h1>My Claims</h1>
-      <p class="muted-text">Track ownership claims you have submitted and review feedback from campus admins.</p>
+      <h1>Claims &amp; Handovers</h1>
+      <p class="muted-text">Manage claims on items you posted and track claims you submitted, including 6-digit handover codes.</p>
+    </div>
+
+    <div class="pill-group pill-group-inline" role="tablist" aria-label="Claims tabs">
+      <button type="button" class="pill-btn active" data-claims-tab="submitted">My Submitted Claims</button>
+      <button type="button" class="pill-btn" data-claims-tab="incoming">
+        Claims on My Listings <span id="incoming-pending-badge" class="nav-badge hidden">0</span>
+      </button>
     </div>
 
     <div id="claims-list" class="claims-list"></div>
 
     <div id="claims-empty" class="card empty-state hidden">
-      <h3>No claims submitted</h3>
-      <p>If you spot your lost item in Browse, open it and click "This is mine — claim it".</p>
+      <h3 id="claims-empty-title">No claims submitted</h3>
+      <p id="claims-empty-desc">If you spot your lost item in Browse, open it and click "This is mine, claim it".</p>
       <a href="browse.html" class="btn btn-primary">Browse Listings</a>
     </div>
   </main>

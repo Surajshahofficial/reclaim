@@ -946,6 +946,7 @@ body[data-page="admin"]:not(.admin-verified) .app-shell {
 
 .pill-group { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
 .pill-group-inline { display: inline-flex; margin-bottom: 18px; }
+.mt-20 { margin-top: 20px; }
 
 .pill-btn {
   padding: 6px 14px;

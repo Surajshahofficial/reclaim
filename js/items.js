@@ -18,6 +18,7 @@
     createItem,
     updateItem,
     deleteItem,
+    syncLocalItemsToSupabase,
     listClaims,
     createClaim,
     sendMessage,
@@ -52,6 +53,9 @@
   async function initHomePage() {
     renderHeader('home');
     renderFooter();
+
+    const currentUser = await getCurrentUser().catch(() => null);
+    if (currentUser) await syncLocalItemsToSupabase(currentUser);
 
     let allItems = [];
     let settings = {};
@@ -159,6 +163,9 @@
   async function initBrowsePage() {
     renderHeader('browse');
     renderFooter();
+
+    const currentUser = await getCurrentUser().catch(() => null);
+    if (currentUser) await syncLocalItemsToSupabase(currentUser);
 
     const params = new URLSearchParams(window.location.search);
     let state = {
@@ -450,6 +457,7 @@
         el('div', { className: 'owner-banner' }, [
           el('span', { textContent: 'This is your listing.' }),
           el('div', { className: 'owner-banner-links' }, [
+            el('a', { href: 'my-claims.html?tab=incoming', className: 'btn btn-secondary btn-sm', textContent: 'Manage Claims' }),
             el('a', { href: `report.html?edit=${encodeURIComponent(item.id)}`, className: 'btn btn-ghost btn-sm', textContent: 'Edit listing' }),
             el('a', { href: 'dashboard.html', className: 'btn btn-primary btn-sm', textContent: 'Go to Dashboard' })
           ])
@@ -475,7 +483,7 @@
           el('button', {
             type: 'button',
             className: 'btn btn-primary',
-            textContent: 'This is mine, claim it',
+            textContent: item.reportType === 'lost' ? 'I found this item' : 'This is mine, claim it',
             onClick: () => {
               messagePanel.classList.add('hidden');
               abusePanel.classList.add('hidden');
@@ -511,23 +519,31 @@
         })
       );
 
-      // Claim Form
+      // Claim / Found Match Form
+      const isLostItem = item.reportType === 'lost';
       const claimTextarea = el('textarea', {
         id: 'claim-proof-input',
         rows: '4',
-        placeholder: 'Describe unique details only the owner would know (stickers, contents, serial digits, marks)...'
+        placeholder: isLostItem
+          ? 'Describe where and when you found this item and a unique detail so the owner can verify...'
+          : 'Describe unique details only the owner would know (stickers, contents, serial digits, marks)...'
       });
       const claimError = el('span', { id: 'claim-proof-error', className: 'field-error' });
       const claimForm = el('form', { className: 'stack-form' }, [
-        el('h3', { textContent: 'Submit Ownership Claim' }),
-        el('p', { className: 'muted-text', textContent: 'Admins verify your proof and issue a 6-digit handover code upon approval.' }),
+        el('h3', { textContent: isLostItem ? 'Report Found Match / Handover' : 'Submit Ownership Claim' }),
+        el('p', {
+          className: 'muted-text',
+          textContent: isLostItem
+            ? 'The owner (or admin) will review your match and issue a 6-digit handover code.'
+            : 'The finder (or admin) will verify your proof and issue a 6-digit handover code upon approval.'
+        }),
         el('div', { className: 'form-group' }, [
-          el('label', { for: 'claim-proof-input', textContent: 'Ownership Proof *' }),
+          el('label', { for: 'claim-proof-input', textContent: isLostItem ? 'Found / Verification Details *' : 'Ownership Proof *' }),
           claimTextarea,
           claimError
         ]),
         el('div', { className: 'form-actions' }, [
-          el('button', { type: 'submit', className: 'btn btn-primary', textContent: 'Submit Claim' }),
+          el('button', { type: 'submit', className: 'btn btn-primary', textContent: isLostItem ? 'Submit Match' : 'Submit Claim' }),
           el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Cancel', onClick: () => claimPanel.classList.add('hidden') })
         ])
       ]);
@@ -641,6 +657,8 @@
           abuseTextarea.classList.add('input-error');
           return;
         }
+        abuseError.textContent = '';
+        abuseTextarea.classList.remove('input-error');
         try {
           await createAbuseReport({
             itemId: item.id,
@@ -973,6 +991,7 @@
     });
 
     async function render() {
+      await syncLocalItemsToSupabase(user);
       const [myRawItems, myNotifs] = await Promise.all([
         listItems({ userId: user.id }),
         listMyNotifications(user.id)

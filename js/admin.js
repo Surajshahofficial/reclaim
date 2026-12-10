@@ -20,6 +20,8 @@
     createHandover,
     listUsers,
     uploadPhoto,
+    listAbuseReports,
+    resolveAbuseReport,
     addNotification,
     addAuditLog,
     listAuditLogs,
@@ -106,10 +108,69 @@
     // Tab 1: Review pending or flagged reports (Approve, Ask Changes, or Reject)
     async function renderReview() {
       const tbody = document.getElementById('adm-review-tbody');
+      const abuseTbody = document.getElementById('adm-abuse-tbody');
       if (!tbody) return;
 
-      const allItems = await listItems();
+      const [allItems, abuseList] = await Promise.all([
+        listItems().catch(() => []),
+        listAbuseReports().catch(() => [])
+      ]);
       const queue = allItems.filter(i => i.status === 'pending_review' || i.status === 'changes_requested');
+
+      if (abuseTbody) {
+        if (abuseList.length === 0) {
+          abuseTbody.replaceChildren(
+            el('tr', {}, [el('td', { colspan: '5', className: 'table-empty', textContent: 'No open abuse reports.' })])
+          );
+        } else {
+          abuseTbody.replaceChildren(...abuseList.map(ab =>
+            el('tr', {}, [
+              el('td', {}, [
+                el('a', { href: `item.html?id=${encodeURIComponent(ab.itemId)}`, className: 'table-link', textContent: ab.itemTitle }),
+                el('div', { className: 'table-sub', textContent: ab.reportCode })
+              ]),
+              el('td', { textContent: ab.reporterName }),
+              el('td', { textContent: ab.reason }),
+              el('td', { textContent: formatDate(ab.createdAt) }),
+              el('td', { className: 'table-actions' }, [
+                el('button', {
+                  type: 'button',
+                  className: 'btn btn-ghost btn-sm',
+                  textContent: 'Dismiss',
+                  onClick: async () => {
+                    try {
+                      await resolveAbuseReport(ab.id);
+                      await addAuditLog(admin.fullName, 'ABUSE_DISMISSED', `Dismissed flag on ${ab.reportCode}.`);
+                      showToast('Flag dismissed.', 'info');
+                      renderReview();
+                    } catch (err) {
+                      showToast(err.message || 'Could not dismiss flag.', 'error');
+                    }
+                  }
+                }),
+                el('button', {
+                  type: 'button',
+                  className: 'btn btn-danger btn-sm',
+                  textContent: 'Remove Listing',
+                  onClick: async () => {
+                    try {
+                      if (!ab.itemId.startsWith('feat_')) {
+                        await updateItem(ab.itemId, { status: 'removed' });
+                      }
+                      await resolveAbuseReport(ab.id);
+                      await addAuditLog(admin.fullName, 'ABUSE_REMOVED_ITEM', `Removed flagged listing ${ab.reportCode}.`);
+                      showToast('Listing removed.', 'success');
+                      renderReview();
+                    } catch (err) {
+                      showToast(err.message || 'Could not remove listing.', 'error');
+                    }
+                  }
+                })
+              ])
+            ])
+          ));
+        }
+      }
 
       if (queue.length === 0) {
         tbody.replaceChildren(
@@ -304,9 +365,13 @@
           ALL_STATUSES.map(st => el('option', { value: st, textContent: formatStatusLabel(st), selected: item.status === st }))
         );
         statusSelect.addEventListener('change', async () => {
-          await updateItem(item.id, { status: statusSelect.value });
-          await addAuditLog(admin.fullName, 'STATUS_CHANGED', `Changed ${item.reportCode} status to ${formatStatusLabel(statusSelect.value)}.`);
-          showToast(`Status updated to ${formatStatusLabel(statusSelect.value)}.`, 'success');
+          try {
+            await updateItem(item.id, { status: statusSelect.value });
+            await addAuditLog(admin.fullName, 'STATUS_CHANGED', `Changed ${item.reportCode} status to ${formatStatusLabel(statusSelect.value)}.`);
+            showToast(`Status updated to ${formatStatusLabel(statusSelect.value)}.`, 'success');
+          } catch (err) {
+            showToast(err.message || 'Could not update status.', 'error');
+          }
         });
 
         return el('tr', {}, [
@@ -605,13 +670,18 @@
 
     settingsForm?.addEventListener('submit', async e => {
       e.preventDefault();
-      await saveSettings({
-        heroImageUrl: heroUrlInput.value.trim(),
-        contactEmail: contactEmailInput.value.trim(),
-        contactPhone: contactPhoneInput.value.trim()
-      });
-      await addAuditLog(admin.fullName, 'SETTINGS_UPDATED', 'Updated site hero image and contact settings.');
-      showToast('Settings saved!', 'success');
+      try {
+        await saveSettings({
+          heroImageUrl: heroUrlInput.value.trim(),
+          contactEmail: contactEmailInput.value.trim(),
+          contactPhone: contactPhoneInput.value.trim()
+        });
+        await addAuditLog(admin.fullName, 'SETTINGS_UPDATED', 'Updated site hero image and contact settings.');
+        renderFooter();
+        showToast('Settings saved!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Could not save settings.', 'error');
+      }
     });
 
     function renderActiveTab() {

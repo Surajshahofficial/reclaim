@@ -332,7 +332,7 @@
       if (error || !data) {
         const email = (session.user.email || '').toLowerCase();
         const isPresetAdmin = email === 'surajsah.ci25@bmsce.ac.in' || email === 'manishg.ci25@bmsce.ac.in';
-        return {
+        const fallbackUser = {
           id: session.user.id,
           fullName: session.user.user_metadata?.full_name || email.split('@')[0] || 'User',
           email: session.user.email || '',
@@ -343,6 +343,8 @@
           phone: session.user.user_metadata?.phone || '',
           createdAt: session.user.created_at
         };
+        await ensureProfile(fallbackUser);
+        return fallbackUser;
       }
       return mapProfile(data);
     } catch {
@@ -381,6 +383,48 @@
         phone: fields.phone
       })
       .eq('id', userId);
+    if (error) throw error;
+  }
+
+  async function listAbuseReports() {
+    let remote = [];
+    try {
+      const { data, error } = await client
+        .from('abuse_reports')
+        .select('*')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        remote = data.map(r => ({
+          id: r.id,
+          itemId: r.item_id,
+          itemTitle: r.item_title,
+          reportCode: r.report_code,
+          reporterId: r.reporter_id,
+          reporterName: r.reporter_name,
+          reason: r.reason,
+          status: r.status,
+          createdAt: r.created_at
+        }));
+      }
+    } catch {
+      remote = [];
+    }
+    const local = getLocalStore().abuseReports.filter(r => r.status !== 'resolved');
+    return [...local, ...remote];
+  }
+
+  async function resolveAbuseReport(id) {
+    if (typeof id === 'string' && id.startsWith('lab_')) {
+      const store = getLocalStore();
+      const target = store.abuseReports.find(r => r.id === id);
+      if (target) {
+        target.status = 'resolved';
+        saveLocalStore(store);
+      }
+      return;
+    }
+    const { error } = await client.from('abuse_reports').update({ status: 'resolved' }).eq('id', id);
     if (error) throw error;
   }
 
@@ -459,6 +503,26 @@
   }
 
   // ---- Items ----
+  const LOCAL_ITEMS_KEY = 'reclaim_local_items_fallback';
+
+  function getLocalItems() {
+    try {
+      const raw = localStorage.getItem(LOCAL_ITEMS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalItems(list) {
+    localStorage.setItem(LOCAL_ITEMS_KEY, JSON.stringify(list));
+  }
+
+  function isMissingTableError(err) {
+    const msg = (err && err.message) || '';
+    return /schema cache|does not exist|PGRST205|42P01/i.test(msg);
+  }
+
   // Fetch items from Supabase and merge with our 8 featured campus items
   async function listItems(filter) {
     let remote = [];
@@ -472,20 +536,28 @@
       remote = [];
     }
 
+    const localExtra = getLocalItems().filter(i => {
+      if (filter && filter.status && i.status !== filter.status) return false;
+      if (filter && filter.userId && i.userId !== filter.userId) return false;
+      return true;
+    });
+
     if (filter && filter.userId) {
-      return remote;
+      return [...localExtra, ...remote];
     }
 
-    const remoteCodes = new Set(remote.map(i => i.reportCode));
+    const remoteCodes = new Set([...remote, ...localExtra].map(i => i.reportCode));
     const featured = FEATURED_ITEMS.filter(f => {
       if (remoteCodes.has(f.reportCode)) return false;
       if (filter && filter.status && f.status !== filter.status) return false;
       return true;
     });
-    return [...remote, ...featured];
+    return [...localExtra, ...remote, ...featured];
   }
 
   async function getItemById(id) {
+    const localExtraMatch = getLocalItems().find(i => i.id === id);
+    if (localExtraMatch) return localExtraMatch;
     const localMatch = FEATURED_ITEMS.find(i => i.id === id);
     if (localMatch) return localMatch;
     const { data, error } = await client.from('items').select('*').eq('id', id).maybeSingle();
@@ -496,19 +568,23 @@
   async function ensureProfile(user) {
     if (!user || !user.id) return;
     try {
-      await client.from('profiles').upsert({
-        id: user.id,
-        full_name: user.fullName || 'User',
-        email: user.email || '',
-        phone: user.phone || ''
-      }, { onConflict: 'id', ignoreDuplicates: true });
+      const { data } = await client.from('profiles').select('id').eq('id', user.id).maybeSingle();
+      if (!data) {
+        await client.from('profiles').insert({
+          id: user.id,
+          full_name: user.fullName || 'User',
+          email: user.email || '',
+          phone: user.phone || ''
+        });
+      }
     } catch {
-      // Ignore if already exists or RLS handles it
+      // Ignore if already exists
     }
   }
 
   async function createItem(item) {
-    await ensureProfile({ id: item.userId, fullName: item.reporterName });
+    await ensureProfile({ id: item.userId, fullName: item.reporterName, email: item.reporterEmail || '' });
+    const reportCode = item.reportCode || generateReportCode();
     const { data, error } = await client
       .from('items')
       .insert({
@@ -524,7 +600,7 @@
         private_details: item.privateDetails || '',
         admin_note: item.adminNote || '',
         status: item.status || 'active',
-        report_code: item.reportCode || generateReportCode(),
+        report_code: reportCode,
         user_id: item.userId,
         reporter_name: item.reporterName
       })
@@ -535,6 +611,16 @@
   }
 
   async function updateItem(id, fields) {
+    if (typeof id === 'string' && id.startsWith('locitm_')) {
+      const list = getLocalItems();
+      const idx = list.findIndex(i => i.id === id);
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], ...fields };
+        saveLocalItems(list);
+        return list[idx];
+      }
+    }
+
     const payload = {};
     if (fields.reportType !== undefined) payload.report_type = fields.reportType;
     if (fields.title !== undefined) payload.title = fields.title;
@@ -554,8 +640,88 @@
     return mapItem(data);
   }
 
+  async function syncLocalItemsToSupabase(user) {
+    if (!user || !user.id) return;
+    const localList = getLocalItems();
+    if (localList.length === 0) return;
+
+    const remaining = [];
+    for (const item of localList) {
+      try {
+        await ensureProfile({ id: user.id, fullName: user.fullName, email: user.email });
+        const { error } = await client.from('items').insert({
+          report_type: item.reportType,
+          title: item.title,
+          category_id: item.categoryId,
+          location_id: item.locationId,
+          description: item.description,
+          occurred_at: item.occurredAt || new Date().toISOString(),
+          image_url: item.imageDataUrl || '',
+          contact_preference: item.contactPreference || 'Through RECLAIM only',
+          custody_location: item.custodyLocation || '',
+          private_details: item.privateDetails || '',
+          admin_note: item.adminNote || '',
+          status: item.status || 'active',
+          report_code: item.reportCode || generateReportCode(),
+          user_id: user.id,
+          reporter_name: item.reporterName || user.fullName
+        });
+        if (error) remaining.push(item);
+      } catch {
+        remaining.push(item);
+      }
+    }
+    saveLocalItems(remaining);
+  }
+
   async function deleteItem(id) {
+    if (typeof id === 'string' && id.startsWith('locitm_')) {
+      saveLocalItems(getLocalItems().filter(i => i.id !== id));
+      return;
+    }
     const { error } = await client.from('items').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  async function listAbuseReports() {
+    let remote = [];
+    try {
+      const { data, error } = await client
+        .from('abuse_reports')
+        .select('*')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        remote = data.map(r => ({
+          id: r.id,
+          itemId: r.item_id,
+          itemTitle: r.item_title,
+          reportCode: r.report_code,
+          reporterId: r.reporter_id,
+          reporterName: r.reporter_name,
+          reason: r.reason,
+          status: r.status,
+          createdAt: r.created_at
+        }));
+      }
+    } catch {
+      remote = [];
+    }
+    const local = getLocalStore().abuseReports.filter(r => r.status !== 'resolved');
+    return [...local, ...remote];
+  }
+
+  async function resolveAbuseReport(id) {
+    if (typeof id === 'string' && id.startsWith('lab_')) {
+      const store = getLocalStore();
+      const target = store.abuseReports.find(r => r.id === id);
+      if (target) {
+        target.status = 'resolved';
+        saveLocalStore(store);
+      }
+      return;
+    }
+    const { error } = await client.from('abuse_reports').update({ status: 'resolved' }).eq('id', id);
     if (error) throw error;
   }
 
@@ -567,11 +733,12 @@
       const parsed = raw ? JSON.parse(raw) : {};
       return {
         claims: Array.isArray(parsed.claims) ? parsed.claims : [],
+        handovers: Array.isArray(parsed.handovers) ? parsed.handovers : [],
         messages: Array.isArray(parsed.messages) ? parsed.messages : [],
         abuseReports: Array.isArray(parsed.abuseReports) ? parsed.abuseReports : []
       };
     } catch {
-      return { claims: [], messages: [], abuseReports: [] };
+      return { claims: [], handovers: [], messages: [], abuseReports: [] };
     }
   }
 
@@ -590,9 +757,19 @@
       let query = client.from('claims').select('*').order('created_at', { ascending: false });
       if (filter && filter.claimantId) query = query.eq('claimant_id', filter.claimantId);
       if (filter && filter.itemId && !isFeaturedId(filter.itemId)) query = query.eq('item_id', filter.itemId);
-      if (filter && filter.status) query = query.eq('status', filter.status);
-      const { data, error } = await query;
-      if (!error && data) remote = data.map(mapClaim);
+      if (filter && Array.isArray(filter.itemIds)) {
+        const validIds = filter.itemIds.filter(id => !isFeaturedId(id));
+        if (validIds.length === 0) {
+          query = null;
+        } else {
+          query = query.in('item_id', validIds);
+        }
+      }
+      if (filter && filter.status && query) query = query.eq('status', filter.status);
+      if (query) {
+        const { data, error } = await query;
+        if (!error && data) remote = data.map(mapClaim);
+      }
     } catch {
       remote = [];
     }
@@ -600,6 +777,7 @@
     const local = getLocalStore().claims.filter(c => {
       if (filter && filter.claimantId && c.claimantId !== filter.claimantId) return false;
       if (filter && filter.itemId && c.itemId !== filter.itemId) return false;
+      if (filter && Array.isArray(filter.itemIds) && !filter.itemIds.includes(c.itemId)) return false;
       if (filter && filter.status && c.status !== filter.status) return false;
       return true;
     });
@@ -627,6 +805,7 @@
       return rec;
     }
 
+    await ensureProfile({ id: claim.claimantId, fullName: claim.claimantName, email: claim.claimantEmail });
     const { data, error } = await client
       .from('claims')
       .insert({
@@ -640,7 +819,28 @@
       })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        const store = getLocalStore();
+        const rec = {
+          id: `lclm_${Date.now().toString(36)}`,
+          itemId: claim.itemId,
+          itemTitle: claim.itemTitle,
+          claimantId: claim.claimantId,
+          claimantName: claim.claimantName,
+          claimantEmail: claim.claimantEmail,
+          ownershipDetails: claim.ownershipDetails,
+          status: 'pending',
+          adminFeedback: '',
+          createdAt: new Date().toISOString(),
+          reviewedAt: null
+        };
+        store.claims.unshift(rec);
+        saveLocalStore(store);
+        return rec;
+      }
+      throw error;
+    }
     return mapClaim(data);
   }
 
@@ -662,32 +862,68 @@
     if (fields.adminFeedback !== undefined) payload.admin_feedback = fields.adminFeedback;
     if (fields.reviewedAt !== undefined) payload.reviewed_at = fields.reviewedAt;
     const { data, error } = await client.from('claims').update(payload).eq('id', id).select().single();
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        const store = getLocalStore();
+        const rec = {
+          id: `lclm_${Date.now().toString(36)}`,
+          itemId: claim.itemId,
+          itemTitle: claim.itemTitle,
+          claimantId: claim.claimantId,
+          claimantName: claim.claimantName,
+          claimantEmail: claim.claimantEmail,
+          ownershipDetails: claim.ownershipDetails,
+          status: 'pending',
+          adminFeedback: '',
+          createdAt: new Date().toISOString(),
+          reviewedAt: null
+        };
+        store.claims.unshift(rec);
+        saveLocalStore(store);
+        return rec;
+      }
+      throw error;
+    }
     return mapClaim(data);
   }
 
   async function listHandovers() {
+    let remote = [];
     try {
       const { data, error } = await client.from('handovers').select('*').order('created_at', { ascending: false });
-      if (error) return [];
-      return (data || []).map(mapHandover);
+      if (!error && data) remote = data.map(mapHandover);
     } catch {
-      return [];
+      remote = [];
     }
+    const local = getLocalStore().handovers;
+    return [...local, ...remote];
   }
 
   async function createHandover(claimId, itemId) {
     const code = generateHandoverCode();
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     if (isFeaturedId(itemId) || (typeof claimId === 'string' && claimId.startsWith('lclm_'))) {
-      return { id: `lhnd_${Date.now()}`, claimId, itemId, code, expiresAt, createdAt: new Date().toISOString() };
+      const store = getLocalStore();
+      const rec = { id: `lhnd_${Date.now()}`, claimId, itemId, code, expiresAt, createdAt: new Date().toISOString() };
+      store.handovers.unshift(rec);
+      saveLocalStore(store);
+      return rec;
     }
     const { data, error } = await client
       .from('handovers')
       .insert({ claim_id: claimId, item_id: itemId, code, expires_at: expiresAt })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        const store = getLocalStore();
+        const rec = { id: `lhnd_${Date.now()}`, claimId, itemId, code, expiresAt, createdAt: new Date().toISOString() };
+        store.handovers.unshift(rec);
+        saveLocalStore(store);
+        return rec;
+      }
+      throw error;
+    }
     return mapHandover(data);
   }
 
@@ -745,6 +981,7 @@
       return rec;
     }
 
+    await ensureProfile({ id: msg.senderId, fullName: msg.senderName });
     const { data, error } = await client
       .from('messages')
       .insert({
@@ -759,7 +996,27 @@
       })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      if (isMissingTableError(error)) {
+        const store = getLocalStore();
+        const rec = {
+          id: `lmsg_${Date.now().toString(36)}`,
+          conversationKey: msg.conversationKey,
+          itemId: msg.itemId,
+          senderId: msg.senderId,
+          senderName: msg.senderName,
+          recipientId: msg.recipientId,
+          recipientName: msg.recipientName,
+          body: msg.body,
+          isRead: false,
+          createdAt: new Date().toISOString()
+        };
+        store.messages.push(rec);
+        saveLocalStore(store);
+        return rec;
+      }
+      throw error;
+    }
     return mapMessage(data);
   }
 
@@ -794,6 +1051,7 @@
       saveLocalStore(store);
       return;
     }
+    await ensureProfile({ id: rep.reporterId, fullName: rep.reporterName });
     const { error } = await client.from('abuse_reports').insert({
       item_id: rep.itemId,
       item_title: rep.itemTitle,
@@ -802,6 +1060,48 @@
       reporter_name: rep.reporterName,
       reason: rep.reason
     });
+    if (error) throw error;
+  }
+
+  async function listAbuseReports() {
+    let remote = [];
+    try {
+      const { data, error } = await client
+        .from('abuse_reports')
+        .select('*')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        remote = data.map(r => ({
+          id: r.id,
+          itemId: r.item_id,
+          itemTitle: r.item_title,
+          reportCode: r.report_code,
+          reporterId: r.reporter_id,
+          reporterName: r.reporter_name,
+          reason: r.reason,
+          status: r.status,
+          createdAt: r.created_at
+        }));
+      }
+    } catch {
+      remote = [];
+    }
+    const local = getLocalStore().abuseReports.filter(r => r.status !== 'resolved');
+    return [...local, ...remote];
+  }
+
+  async function resolveAbuseReport(id) {
+    if (typeof id === 'string' && id.startsWith('lab_')) {
+      const store = getLocalStore();
+      const target = store.abuseReports.find(r => r.id === id);
+      if (target) {
+        target.status = 'resolved';
+        saveLocalStore(store);
+      }
+      return;
+    }
+    const { error } = await client.from('abuse_reports').update({ status: 'resolved' }).eq('id', id);
     if (error) throw error;
   }
 
@@ -831,7 +1131,11 @@
   }
 
   async function addAuditLog(actorName, action, summary) {
-    await client.from('audit_logs').insert({ actor_name: actorName, action, summary });
+    try {
+      await client.from('audit_logs').insert({ actor_name: actorName, action, summary });
+    } catch {
+      // Non-critical audit log
+    }
   }
 
   async function listAuditLogs() {
@@ -878,6 +1182,48 @@
     if (error) throw error;
   }
 
+  async function listAbuseReports() {
+    let remote = [];
+    try {
+      const { data, error } = await client
+        .from('abuse_reports')
+        .select('*')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false });
+      if (!error && data) {
+        remote = data.map(r => ({
+          id: r.id,
+          itemId: r.item_id,
+          itemTitle: r.item_title,
+          reportCode: r.report_code,
+          reporterId: r.reporter_id,
+          reporterName: r.reporter_name,
+          reason: r.reason,
+          status: r.status,
+          createdAt: r.created_at
+        }));
+      }
+    } catch {
+      remote = [];
+    }
+    const local = getLocalStore().abuseReports.filter(r => r.status !== 'resolved');
+    return [...local, ...remote];
+  }
+
+  async function resolveAbuseReport(id) {
+    if (typeof id === 'string' && id.startsWith('lab_')) {
+      const store = getLocalStore();
+      const target = store.abuseReports.find(r => r.id === id);
+      if (target) {
+        target.status = 'resolved';
+        saveLocalStore(store);
+      }
+      return;
+    }
+    const { error } = await client.from('abuse_reports').update({ status: 'resolved' }).eq('id', id);
+    if (error) throw error;
+  }
+
   global.ReclaimDB = {
     client,
     CATEGORIES,
@@ -899,6 +1245,7 @@
     createItem,
     updateItem,
     deleteItem,
+    syncLocalItemsToSupabase,
     listClaims,
     createClaim,
     updateClaim,
@@ -909,6 +1256,8 @@
     sendMessage,
     markConversationRead,
     createAbuseReport,
+    listAbuseReports,
+    resolveAbuseReport,
     addNotification,
     listMyNotifications,
     markAllNotificationsRead,

@@ -304,7 +304,7 @@
     ]);
 
     const brand = el('a', { href: 'index.html', className: 'brand-logo' }, [
-      el('img', { src: 'assets/favicon.png', alt: '', className: 'brand-logo-img' }),
+      el('img', { src: 'assets/favicon.webp', alt: '', className: 'brand-logo-img' }),
       el('span', { className: 'brand-text' }, [
         el('strong', { textContent: 'RECLAIM' }),
         el('small', { textContent: 'BMSCE Lost & Found' })
@@ -350,7 +350,7 @@
     const footer = el('div', { className: 'container footer-inner' }, [
       el('div', { className: 'footer-brand' }, [
         el('div', { className: 'brand-logo' }, [
-          el('img', { src: 'assets/favicon.png', alt: '', className: 'brand-logo-img' }),
+          el('img', { src: 'assets/favicon.webp', alt: '', className: 'brand-logo-img' }),
           el('span', { className: 'brand-text' }, [
             el('strong', { textContent: 'RECLAIM' }),
             el('small', { textContent: 'BMS College of Engineering' })

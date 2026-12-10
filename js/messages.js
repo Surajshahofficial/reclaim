@@ -1,19 +1,23 @@
 /**
  * RECLAIM — BMSCE Lost & Found
- * Two-Pane Messaging Inbox (Supabase)
+ * Two-Pane Messaging Inbox (Supabase + Live Realtime Updates)
  */
 (function () {
   'use strict';
 
   const {
+    client,
     buildConversationKey,
     listMyMessages,
     sendMessage: apiSendMessage,
     markConversationRead,
-    getItemById
+    getItemById,
+    listItems
   } = window.ReclaimDB;
   const {
     el,
+    renderHeader,
+    renderFooter,
     renderUserSidebar,
     formatRelativeTime,
     formatDateTime,
@@ -44,6 +48,7 @@
 
     let activeConvKey = null;
     let pendingDraftThread = null;
+    let lastRenderedSignature = '';
 
     if (paramItemId && paramOtherUserId && paramOtherUserId !== user.id) {
       const item = await getItemById(paramItemId).catch(() => null);
@@ -67,7 +72,7 @@
     async function buildConversations() {
       const [myMsgs, allItems] = await Promise.all([
         listMyMessages(user.id),
-        window.ReclaimDB.listItems().catch(() => [])
+        listItems().catch(() => [])
       ]);
 
       const map = new Map();
@@ -100,7 +105,7 @@
       return Array.from(map.values()).sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
     }
 
-    async function render() {
+    async function render(force) {
       let conversations = await buildConversations();
       if (!activeConvKey && conversations.length > 0) {
         activeConvKey = conversations[0].key;
@@ -116,6 +121,10 @@
         }
       }
 
+      const signature = `${activeConvKey}|${conversations.map(c => `${c.key}:${c.messages.length}:${c.unreadCount}`).join(',')}`;
+      if (!force && signature === lastRenderedSignature) return;
+      lastRenderedSignature = signature;
+
       if (conversations.length === 0) {
         convListEl.replaceChildren(
           el('div', { className: 'conv-empty', textContent: 'No conversations yet. Message a reporter from any listing!' })
@@ -130,7 +139,7 @@
             className: `conv-item${isActive ? ' active' : ''}`,
             onClick: () => {
               activeConvKey = conv.key;
-              render();
+              render(true);
             }
           }, [
             el('div', { className: 'conv-item-top' }, [
@@ -208,7 +217,7 @@
         });
         pendingDraftThread = null;
         threadInput.value = '';
-        await render();
+        await render(true);
       } catch (err) {
         showToast(err.message || 'Failed to send message.', 'error');
       }
@@ -226,7 +235,31 @@
       }
     });
 
-    await render();
+    await render(true);
+
+    // Real-time subscription + 4s fallback poll so incoming messages appear instantly without refreshing
+    let channel = null;
+    try {
+      channel = client
+        .channel(`inbox_${user.id}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
+          render(false);
+        })
+        .subscribe();
+    } catch {
+      channel = null;
+    }
+
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        render(false);
+      }
+    }, 4000);
+
+    window.addEventListener('beforeunload', () => {
+      clearInterval(pollTimer);
+      if (channel) client.removeChannel(channel);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
