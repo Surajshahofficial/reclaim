@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,43 +9,105 @@
   <link rel="apple-touch-icon" href="assets/favicon.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body data-page="login">
   <!-- Sticky top navigation bar -->
   <header id="site-header"></header>
 
   <main class="container">
-    <!-- Sign-in card (validated by auth.js using Supabase Auth) -->
+    <!-- Sign-in, Forgot Password, and Set New Password card (validated by auth.js) -->
     <section class="card auth-wrap fade-up">
-      <div class="auth-header">
-        <h1>Sign in to RECLAIM</h1>
-        <p class="muted-text">Access your reports, claims, and campus messages.</p>
+      <div id="login-view">
+        <div class="auth-header">
+          <h1>Sign in to RECLAIM</h1>
+          <p class="muted-text">Access your reports, claims, and campus messages.</p>
+        </div>
+
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label for="login-email">BMSCE Email</label>
+            <input type="email" id="login-email" placeholder="you@bmsce.ac.in" required>
+            <span id="login-email-error" class="field-error"></span>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="login-password">Password</label>
+              <button type="button" id="show-forgot-btn" class="link-btn">Forgot password?</button>
+            </div>
+            <div class="password-field">
+              <input type="password" id="login-password" placeholder="Enter your password" required>
+              <button type="button" class="toggle-pw-btn" data-toggle-pw="login-password"
+                aria-label="Show password">Show</button>
+            </div>
+            <span id="login-password-error" class="field-error"></span>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-lg btn-block">Sign in</button>
+        </form>
+
+        <p class="auth-footer-link">
+          New to RECLAIM? <a href="register.html">Create an account</a>
+        </p>
       </div>
 
-      <form id="login-form" novalidate>
-        <div class="form-group">
-          <label for="login-email">BMSCE Email</label>
-          <input type="email" id="login-email" placeholder="you@bmsce.ac.in" required>
-          <span id="login-email-error" class="field-error"></span>
+      <!-- Forgot Password View -->
+      <div id="forgot-view" class="hidden">
+        <div class="auth-header">
+          <h1>Reset your password</h1>
+          <p class="muted-text">Enter your registered email and we will send you a password reset link.</p>
         </div>
 
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <div class="password-field">
-            <input type="password" id="login-password" placeholder="Enter your password" required>
-            <button type="button" class="toggle-pw-btn" data-toggle-pw="login-password" aria-label="Show password">Show</button>
+        <form id="forgot-form" novalidate>
+          <div class="form-group">
+            <label for="forgot-email">Registered Email</label>
+            <input type="email" id="forgot-email" placeholder="you@bmsce.ac.in" required>
+            <span id="forgot-email-error" class="field-error"></span>
           </div>
-          <span id="login-password-error" class="field-error"></span>
+
+          <button type="submit" id="forgot-submit-btn" class="btn btn-primary btn-lg btn-block">Send Reset Link</button>
+        </form>
+
+        <p class="auth-footer-link">
+          Remembered your password? <button type="button" id="back-to-login-btn" class="link-btn">Back to sign in</button>
+        </p>
+      </div>
+
+      <!-- Set New Password View (after clicking email reset link) -->
+      <div id="recovery-view" class="hidden">
+        <div class="auth-header">
+          <h1>Set a new password</h1>
+          <p class="muted-text">Choose a strong password for your RECLAIM account.</p>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg btn-block">Sign in</button>
-      </form>
+        <form id="recovery-form" novalidate>
+          <div class="form-group">
+            <label for="rec-password">New Password (min 6 characters)</label>
+            <div class="password-field">
+              <input type="password" id="rec-password" placeholder="Enter new password" required>
+              <button type="button" class="toggle-pw-btn" data-toggle-pw="rec-password"
+                aria-label="Show password">Show</button>
+            </div>
+            <span id="rec-password-error" class="field-error"></span>
+          </div>
 
-      <p class="auth-footer-link">
-        New to RECLAIM? <a href="register.html">Create an account</a>
-      </p>
+          <div class="form-group">
+            <label for="rec-confirm">Confirm New Password</label>
+            <div class="password-field">
+              <input type="password" id="rec-confirm" placeholder="Re-enter new password" required>
+              <button type="button" class="toggle-pw-btn" data-toggle-pw="rec-confirm"
+                aria-label="Show password">Show</button>
+            </div>
+            <span id="rec-confirm-error" class="field-error"></span>
+          </div>
+
+          <button type="submit" id="recovery-submit-btn" class="btn btn-primary btn-lg btn-block">Update Password</button>
+        </form>
+      </div>
     </section>
   </main>
 
@@ -54,4 +117,5 @@
   <script defer src="js/ui.js"></script>
   <script defer src="js/auth.js"></script>
 </body>
+
 </html>

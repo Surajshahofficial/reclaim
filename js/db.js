@@ -372,6 +372,16 @@
     await client.auth.signOut();
   }
 
+  async function sendPasswordReset(email, redirectTo) {
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+  }
+
+  async function updatePassword(newPassword) {
+    const { error } = await client.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  }
+
   async function updateProfile(userId, fields) {
     const { error } = await client
       .from('profiles')
@@ -1237,6 +1247,8 @@
     signIn,
     signUp,
     signOut,
+    sendPasswordReset,
+    updatePassword,
     updateProfile,
     listUsers,
     uploadPhoto,
