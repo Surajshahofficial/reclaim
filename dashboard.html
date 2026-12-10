@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="dashboard">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Left workspace sidebar (rendered by ui.js) -->
+    <aside id="app-sidebar"></aside>
+
+    <!-- Main dashboard content -->
+    <main class="app-main">
+      <div class="dash-header fade-up">
+        <div>
+          <h1 id="dash-greeting">Hello</h1>
+          <p class="muted-text">Everything you have reported on campus, in one place.</p>
+        </div>
+        <div class="action-btn-row">
+          <a href="report.html?type=lost" class="btn btn-primary">Report lost</a>
+          <a href="report.html?type=found" class="btn btn-ghost">Report found</a>
+        </div>
+      </div>
+
+      <div id="dash-notifications" class="card notif-box hidden fade-up"></div>
+
+      <!-- 4 summary stat cards -->
+      <div class="stats-grid-4 fade-up">
+        <div class="card stat-card">
+          <span class="stat-card-label">Total Reports</span>
+          <span class="stat-card-value" id="dash-stat-reports">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-card-label">Active Listings</span>
+          <span class="stat-card-value" id="dash-stat-active">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-card-label">In Progress</span>
+          <span class="stat-card-value" id="dash-stat-progress">0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-card-label">Recovered</span>
+          <span class="stat-card-value" id="dash-stat-recovered">0</span>
+        </div>
+      </div>
+
+      <!-- Recent activity list + Lost vs Found donut chart -->
+      <div class="dash-overview-grid fade-up">
+        <section class="card recent-activity-card">
+          <div class="section-header">
+            <h2>Recent activity</h2>
+            <a href="#my-reports-section" class="muted-text">View all reports</a>
+          </div>
+          <div id="dash-recent-activity"></div>
+        </section>
+
+        <section class="card donut-card">
+          <span class="stat-card-label">Lost vs Found</span>
+          <div id="dash-donut" class="donut-chart">
+            <div class="donut-hole" id="dash-donut-total">0</div>
+          </div>
+          <div class="donut-legend">
+            <span><span class="legend-dot dot-lost"></span>Lost · <strong id="dash-lost-count">0</strong></span>
+            <span><span class="legend-dot dot-found"></span>Found · <strong id="dash-found-count">0</strong></span>
+          </div>
+        </section>
+      </div>
+
+      <!-- Filterable list of the user's own reports -->
+      <section id="my-reports-section" class="card table-card fade-up">
+        <div class="table-card-header">
+          <div>
+            <h2>My reports</h2>
+            <p class="muted-text">Track every item you have reported and where it stands.</p>
+          </div>
+          <div class="pill-group" role="group" aria-label="Filter my reports">
+            <button type="button" class="pill-btn active" data-my-filter="all">All</button>
+            <button type="button" class="pill-btn" data-my-filter="active">Active</button>
+            <button type="button" class="pill-btn" data-my-filter="progress">In progress</button>
+            <button type="button" class="pill-btn" data-my-filter="recovered">Recovered</button>
+          </div>
+        </div>
+
+        <div id="dash-reports-list"></div>
+
+        <div id="dash-reports-empty" class="empty-state hidden">
+          <h3>No reports here</h3>
+          <p>Submit a lost or found item report and it will appear right here.</p>
+          <a href="report.html?type=lost" class="btn btn-primary">Create Report</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="profile">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Left workspace sidebar -->
+    <aside id="app-sidebar"></aside>
+
+    <!-- User profile settings form (name, role, department, USN, phone) -->
+    <main class="app-main">
+      <div class="page-header fade-up">
+        <h1>My profile</h1>
+        <p class="muted-text">Keep your BMSCE details up to date for faster item verification and handover.</p>
+      </div>
+
+      <section class="card section-card-form fade-up">
+        <form id="profile-form" novalidate>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="prof-name">Full Name *</label>
+              <input type="text" id="prof-name" required>
+              <span id="prof-name-error" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-email">Email Address</label>
+              <input type="email" id="prof-email" disabled>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="prof-type">Role at BMSCE *</label>
+              <select id="prof-type">
+                <option value="Student">Student</option>
+                <option value="Faculty">Faculty</option>
+                <option value="Staff">Staff</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-dept">Department *</label>
+              <input type="text" id="prof-dept" placeholder="e.g., CSE, ECE, Mechanical" required>
+              <span id="prof-dept-error" class="field-error"></span>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="prof-usn">USN / Employee ID</label>
+              <input type="text" id="prof-usn" placeholder="e.g., 1BM23CS104">
+              <span id="prof-usn-error" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-phone">Phone Number</label>
+              <input type="tel" id="prof-phone" placeholder="+91 98XXX XXXXX">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg">Save Profile</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+</body>
+</html>

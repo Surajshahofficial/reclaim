@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="admin">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Dark admin sidebar (hidden from non-admins until verified by admin.js) -->
+    <aside class="app-sidebar admin-dark">
+      <div class="sidebar-section-label">Administrator</div>
+      <nav class="sidebar-nav" aria-label="Admin navigation">
+        <button type="button" class="sidebar-link active" data-admin-tab="review">Report review</button>
+        <button type="button" class="sidebar-link" data-admin-tab="listings">Listings</button>
+        <button type="button" class="sidebar-link" data-admin-tab="claims">Claim management</button>
+        <button type="button" class="sidebar-link" data-admin-tab="insights">Insights</button>
+        <button type="button" class="sidebar-link" data-admin-tab="audit">Audit logs</button>
+        <button type="button" class="sidebar-link" data-admin-tab="users">Users</button>
+        <button type="button" class="sidebar-link" data-admin-tab="settings">Site settings</button>
+      </nav>
+
+      <div class="sidebar-user-box">
+        <div class="sidebar-user-row">
+          <div class="avatar-circle" id="adm-avatar">AD</div>
+          <div class="sidebar-user-meta">
+            <strong id="adm-user-name">Admin</strong>
+            <small id="adm-user-email">admin@bmsce.ac.in</small>
+          </div>
+        </div>
+        <a href="dashboard.html" class="sidebar-link">My dashboard</a>
+        <a href="index.html" class="sidebar-link">Public site</a>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <!-- Report Review Tab -->
+      <section data-admin-panel="review" class="fade-up">
+        <div class="page-header">
+          <h1>Report review</h1>
+          <p class="muted-text">Review flagged or pending reports, approve, request changes, or reject with a note.</p>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-card-header">
+            <h2>Review Queue</h2>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item &amp; Details</th>
+                  <th>Type</th>
+                  <th>Reporter</th>
+                  <th>Status</th>
+                  <th>Review Decision</th>
+                </tr>
+              </thead>
+              <tbody id="adm-review-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Listings Tab -->
+      <section data-admin-panel="listings" class="hidden fade-up">
+        <div class="dash-header">
+          <div>
+            <h1>Listings</h1>
+            <p class="muted-text">Add a listing on someone’s behalf, correct details, swap a photo, or change status.</p>
+          </div>
+          <button type="button" id="adm-toggle-add-btn" class="btn btn-primary">+ Add listing</button>
+        </div>
+
+        <div id="adm-add-listing-panel" class="card admin-add-panel hidden">
+          <h2>Add Listing for Someone</h2>
+          <form id="adm-add-listing-form" class="stack-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="adm-add-user">On Behalf Of *</label>
+                <select id="adm-add-user"></select>
+              </div>
+              <div class="form-group">
+                <label for="adm-add-type">Report Type *</label>
+                <select id="adm-add-type">
+                  <option value="lost">Lost</option>
+                  <option value="found">Found</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="adm-add-title">Item Name *</label>
+              <input type="text" id="adm-add-title" placeholder="e.g., Silver Casio Watch" required>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="adm-add-category">Category *</label>
+                <select id="adm-add-category"></select>
+              </div>
+              <div class="form-group">
+                <label for="adm-add-location">Campus Place *</label>
+                <select id="adm-add-location"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="adm-add-desc">Description *</label>
+              <textarea id="adm-add-desc" rows="2" placeholder="Describe the item..." required></textarea>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="adm-add-custody">Where is it now (if found)</label>
+                <input type="text" id="adm-add-custody" placeholder="e.g., Admin Block Desk">
+              </div>
+              <div class="form-group">
+                <label for="adm-add-photo">Photo (optional)</label>
+                <input type="file" id="adm-add-photo" accept="image/*">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Create Listing</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-card-header">
+            <h2>All Campus Listings</h2>
+            <input type="search" id="admin-listings-search" class="input-sm" placeholder="Search by item, location or code..." aria-label="Search all listings">
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item &amp; Code</th>
+                  <th>Type</th>
+                  <th>Reporter</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adm-listings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Claim Management Tab -->
+      <section data-admin-panel="claims" class="hidden fade-up">
+        <div class="page-header">
+          <h1>Claim management</h1>
+          <p class="muted-text">Verify the claimant’s evidence against the private detail recorded by the finder, then approve to issue a one-time 6-digit handover code.</p>
+        </div>
+
+        <div class="pill-group pill-group-inline" role="group" aria-label="Filter claims by status">
+          <button type="button" class="pill-btn active" data-claim-filter="pending">Pending</button>
+          <button type="button" class="pill-btn" data-claim-filter="approved">Approved</button>
+          <button type="button" class="pill-btn" data-claim-filter="handed_over">Handed over</button>
+          <button type="button" class="pill-btn" data-claim-filter="rejected">Rejected</button>
+        </div>
+
+        <div id="adm-claims-cards" class="claims-list"></div>
+      </section>
+
+      <!-- Insights Tab -->
+      <section data-admin-panel="insights" class="hidden fade-up">
+        <div class="page-header">
+          <h1>Insights</h1>
+          <p class="muted-text">Live campus recovery metrics across categories and statuses.</p>
+        </div>
+
+        <div class="stats-grid-4">
+          <div class="card stat-card">
+            <span class="stat-card-label">All Items</span>
+            <span class="stat-card-value" id="adm-stat-total">0</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-card-label">Pending Review</span>
+            <span class="stat-card-value" id="adm-stat-pending">0</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-card-label">Active Listings</span>
+            <span class="stat-card-value" id="adm-stat-active">0</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-card-label">Items Returned</span>
+            <span class="stat-card-value" id="adm-stat-recovered">0</span>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <h3>Items per Category</h3>
+            <div id="chart-categories" class="chart-list"></div>
+          </div>
+          <div class="card chart-card">
+            <h3>Items per Status</h3>
+            <div id="chart-statuses" class="chart-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Audit Log Tab -->
+      <section data-admin-panel="audit" class="hidden fade-up">
+        <div class="page-header">
+          <h1>Audit logs</h1>
+          <p class="muted-text">Chronological record of every administrative action.</p>
+        </div>
+        <div class="card table-card">
+          <div id="adm-audit-list" class="audit-list"></div>
+        </div>
+      </section>
+
+      <!-- Users Tab -->
+      <section data-admin-panel="users" class="hidden fade-up">
+        <div class="page-header">
+          <h1>Users</h1>
+          <p class="muted-text">All registered students, faculty, staff, and administrators.</p>
+        </div>
+        <div class="card table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name &amp; Dept</th>
+                  <th>Email</th>
+                  <th>USN / ID</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                </tr>
+              </thead>
+              <tbody id="adm-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Tab -->
+      <section data-admin-panel="settings" class="hidden fade-up">
+        <div class="page-header">
+          <h1>Site settings</h1>
+          <p class="muted-text">Customize the home page hero image and campus contact details.</p>
+        </div>
+        <div class="card section-card-form">
+          <form id="adm-settings-form" class="stack-form">
+            <div class="form-group">
+              <label for="set-hero-url">Hero Image URL (or upload below)</label>
+              <input type="text" id="set-hero-url" placeholder="https://... or leave empty for default BMSCE emblem">
+            </div>
+
+            <div class="form-group">
+              <label for="set-hero-file">Upload Hero Image</label>
+              <input type="file" id="set-hero-file" accept="image/*">
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="set-contact-email">Contact Email</label>
+                <input type="email" id="set-contact-email" required>
+              </div>
+              <div class="form-group">
+                <label for="set-contact-phone">Contact Phone</label>
+                <input type="tel" id="set-contact-phone" required>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/admin.js"></script>
+</body>
+</html>

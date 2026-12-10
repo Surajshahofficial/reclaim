@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Claims — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body data-page="claims">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Left workspace sidebar -->
+    <aside id="app-sidebar"></aside>
+
+    <!-- User's submitted claims, admin notes, and 6-digit handover codes -->
+    <main class="app-main">
+      <div class="page-header fade-up">
+        <h1>My claims</h1>
+        <p class="muted-text">Track your ownership claims, admin notes, and 6-digit handover codes.</p>
+      </div>
+
+      <div id="claims-list" class="claims-list"></div>
+
+      <div id="claims-empty" class="card empty-state hidden">
+        <h3>No claims submitted</h3>
+        <p>If you spot your lost item in Browse, open it and click "This is mine, claim it".</p>
+        <a href="browse.html" class="btn btn-primary">Browse items</a>
+      </div>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/claims.js"></script>
+</body>
+
+</html>

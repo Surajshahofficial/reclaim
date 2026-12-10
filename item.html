@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Item Details — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="item">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+
+  <main class="container section-sm">
+    <div class="page-header">
+      <a href="browse.html" class="btn btn-ghost btn-sm">← Back to Browse</a>
+    </div>
+    <!-- Item photo, all listing details, claim form, and message box rendered here by items.js -->
+    <div id="item-detail-container"></div>
+  </main>
+
+  <!-- Footer and scripts -->
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

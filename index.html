@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RECLAIM — BMSCE Lost &amp; Found</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+  <!-- Sticky top navigation bar (rendered by ui.js) -->
+  <header id="site-header"></header>
+
+  <main>
+    <!-- Hero section: headline, search, Ask AI, Lost/Found buttons, and stats -->
+    <section class="hero">
+      <div class="container hero-split fade-up">
+        <div>
+          <span class="hero-eyebrow">B.M.S. College of Engineering, Bengaluru</span>
+          <h1>
+            Lost something?
+            <span class="hero-gradient-text">Get it back.</span>
+          </h1>
+          <p class="hero-subtitle">
+            RECLAIM is the campus lost-and-found record. Report what you lost, log what you found, and let verified campus staff bring the two together.
+          </p>
+
+          <form id="hero-search-form" class="hero-search" role="search">
+            <input type="search" id="hero-search-input" placeholder="Search earbuds, ID card, water bottle..." aria-label="Search lost and found items">
+            <button type="submit" class="btn btn-primary">Search</button>
+          </form>
+
+          <div class="popular-row">
+            <span class="popular-label">POPULAR</span>
+            <button type="button" class="chip-btn" data-popular-q="Earbuds">Earbuds</button>
+            <button type="button" class="chip-btn" data-popular-q="ID card">ID card</button>
+            <button type="button" class="chip-btn" data-popular-q="Water bottle">Water bottle</button>
+            <button type="button" class="chip-btn" data-popular-q="Charger">Charger</button>
+            <button type="button" class="chip-btn" data-popular-q="Calculator">Calculator</button>
+          </div>
+
+          <form id="hero-ai-form" class="card ai-box">
+            <div class="ai-input-row">
+              <input type="text" id="hero-ai-input" placeholder='Describe it your way — "lost my black earbuds near the library"' aria-label="Natural language smart search">
+              <button type="submit" class="btn btn-primary btn-sm">Ask AI →</button>
+            </div>
+            <div class="ai-try-row">
+              <span class="popular-label">TRY</span>
+              <button type="button" class="chip-btn" data-ai-try="black earbuds near the library">black earbuds near the library</button>
+              <button type="button" class="chip-btn" data-ai-try="my college ID card in CS block">my college ID card in CS block</button>
+              <button type="button" class="chip-btn" data-ai-try="found a steel water bottle">found a steel water bottle</button>
+            </div>
+          </form>
+
+          <div class="hero-cta-row">
+            <a href="report.html?type=lost" class="btn btn-ghost btn-lg">Report lost item</a>
+            <a href="report.html?type=found" class="btn btn-primary btn-lg">Report found item →</a>
+          </div>
+        </div>
+
+        <div class="hero-visual-col">
+          <div class="card hero-emblem-card">
+            <span class="floating-pill floating-pill-tl">✓ Verified before handover</span>
+            <img id="hero-custom-img" src="assets/hero-reclaim.png" alt="RECLAIM — BMSCE Lost and Found">
+            <span class="floating-pill floating-pill-br">You hear back on every claim</span>
+          </div>
+
+          <div class="hero-stats-3">
+            <div class="card hero-stat-card">
+              <span class="hero-stat-num" id="stat-open-lost">0</span>
+              <span class="hero-stat-label">Open Lost</span>
+            </div>
+            <div class="card hero-stat-card">
+              <span class="hero-stat-num" id="stat-found-waiting">0</span>
+              <span class="hero-stat-label">Found Waiting</span>
+            </div>
+            <div class="card hero-stat-card">
+              <span class="hero-stat-num" id="stat-returned">0</span>
+              <span class="hero-stat-label">Recovered</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Latest 8 active campus listings -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>Latest on campus</h2>
+            <p class="muted-text">Active lost and found reports, newest first.</p>
+          </div>
+          <a href="browse.html" class="btn btn-ghost btn-sm">Browse everything →</a>
+        </div>
+        <div id="recent-items-grid" class="items-grid-4"></div>
+      </div>
+    </section>
+
+    <!-- Category filter tiles -->
+    <section class="section-sm">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>What did you lose?</h2>
+            <p class="muted-text">Jump straight into a category and see what has been handed in.</p>
+          </div>
+          <a href="browse.html" class="btn btn-ghost btn-sm">All listings →</a>
+        </div>
+        <div id="category-tiles-grid" class="categories-grid"></div>
+      </div>
+    </section>
+
+    <!-- How RECLAIM works in 3 steps -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2>Built for a campus, not a marketplace</h2>
+          </div>
+        </div>
+        <div class="steps-grid">
+          <div class="card step-card">
+            <div class="step-icon-box">1</div>
+            <h3>One searchable record</h3>
+            <p>Every report on one page — by category, building and date — instead of scattered group chats.</p>
+          </div>
+          <div class="card step-card">
+            <div class="step-icon-box">2</div>
+            <h3>Private by default</h3>
+            <p>Identifying details stay with administrators. Ownership is verified before anything changes hands.</p>
+          </div>
+          <div class="card step-card">
+            <div class="step-icon-box">3</div>
+            <h3>You hear back</h3>
+            <p>Matches, handover codes and claim outcomes land in your account, not in someone’s inbox.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category filter tiles -->
+    <section class="section-sm">
+      <div class="container">
+        <div class="dark-cta-banner">
+          <div>
+            <h2>Found something? Do the campus a favour.</h2>
+            <p>Log it in a minute and hand it over safely through the college desk.</p>
+          </div>
+          <a href="report.html?type=found" class="btn btn-white btn-lg">Report a found item →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer and scripts -->
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

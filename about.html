@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="about">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+
+  <main class="container section-sm">
+    <!-- About RECLAIM & campus custody overview -->
+    <div class="page-header fade-up">
+      <h1>About RECLAIM</h1>
+      <p class="muted-text">A unified, transparent Lost &amp; Found system built for the BMS College of Engineering campus.</p>
+    </div>
+
+    <div class="prose-grid fade-up">
+      <section class="card prose-card">
+        <h2>Why RECLAIM Exists</h2>
+        <p>
+          Every semester, hundreds of student ID cards, calculators, chargers, lab coats, and backpacks are misplaced across the BMSCE campus — from the Central Library and PJ Block classrooms to the Canteen and Sports Ground.
+        </p>
+        <p>
+          Previously, lost items were scattered across informal WhatsApp groups, department notice boards, and security desks. RECLAIM brings every report into one searchable, structured portal with verified handover tracking.
+        </p>
+      </section>
+
+      <section class="card prose-card">
+        <h2>Campus Custody &amp; Privacy</h2>
+        <ul>
+          <li><strong>Verified Claims:</strong> Claimants must provide specific ownership proof before an item is approved for handover.</li>
+          <li><strong>Private Admin Notes:</strong> Finders can record hidden details (such as a USN or unique mark) that only campus admins see during verification.</li>
+          <li><strong>Direct Campus Messaging:</strong> Coordinate questions safely without exposing personal phone numbers publicly.</li>
+          <li><strong>Central Drop-off Points:</strong> Found items can be deposited at the Admin Block Lost &amp; Found Counter or Main Gate Security Cabin.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

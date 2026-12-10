@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Item — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="report">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Left workspace sidebar -->
+    <aside id="app-sidebar"></aside>
+
+    <!-- Lost / Found report form (auto-publishes as active) -->
+    <main class="app-main">
+      <div class="page-header fade-up">
+        <h1 id="report-page-title">Report a lost item</h1>
+        <p class="muted-text" id="report-page-subtitle">Tell us what you lost and where. Your listing goes live immediately.</p>
+      </div>
+
+      <form id="report-form" class="fade-up" novalidate>
+        <div class="type-toggle" role="radiogroup" aria-label="Report type">
+          <label class="type-option">
+            <input type="radio" name="reportType" value="lost" checked>
+            <span>I Lost Something</span>
+          </label>
+          <label class="type-option">
+            <input type="radio" name="reportType" value="found">
+            <span>I Found Something</span>
+          </label>
+        </div>
+
+        <!-- Section 1: Item name, category, date, and description -->
+        <section class="card section-card-form">
+          <div class="form-section-kicker">The Item</div>
+          <div class="form-group">
+            <label for="rep-title">Item name *</label>
+            <input type="text" id="rep-title" placeholder="e.g., Black wireless earbuds case" required>
+            <span id="rep-title-error" class="field-error"></span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="rep-category">Category *</label>
+              <select id="rep-category" required>
+                <option value="">Choose a category</option>
+              </select>
+              <span id="rep-category-error" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="rep-date" id="rep-date-label">Date and time lost *</label>
+              <input type="datetime-local" id="rep-date" required>
+              <span id="rep-date-error" class="field-error"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="rep-description">Description *</label>
+            <textarea id="rep-description" rows="4" maxlength="2000" placeholder="Colour, brand, marks, what was inside..." required></textarea>
+            <div class="char-counter">
+              <span>Be specific — it helps matching.</span>
+              <span id="rep-desc-count">0/2000</span>
+            </div>
+            <span id="rep-description-error" class="field-error"></span>
+          </div>
+        </section>
+
+        <!-- Section 2: Campus location + found-item custody & private detail -->
+        <section class="card section-card-form">
+          <div class="form-section-kicker">Where</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="rep-location" id="rep-loc-label">Last seen at *</label>
+              <select id="rep-location" required>
+                <option value="">Choose a location</option>
+              </select>
+              <span id="rep-location-error" class="field-error"></span>
+            </div>
+
+            <div id="found-custody-wrap" class="form-group hidden">
+              <label for="rep-custody">Where is it now? *</label>
+              <input type="text" id="rep-custody" placeholder="e.g., Security desk, main gate">
+              <span id="rep-custody-error" class="field-error"></span>
+            </div>
+          </div>
+
+          <div id="found-private-wrap" class="form-group hidden">
+            <label for="rep-private">Private identifying detail</label>
+            <textarea id="rep-private" rows="2" placeholder="Something only the owner would know — never shown publicly."></textarea>
+            <span class="muted-text">Visible to the lost property desk only. Owners must describe it to claim the item.</span>
+          </div>
+        </section>
+
+        <!-- Section 3: Required photo upload & contact preference -->
+        <section class="card section-card-form">
+          <div class="form-section-kicker">Photograph and Contact</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="rep-photo">Photo * (JPG, PNG, WebP · max 5 MB)</label>
+              <div class="upload-dropzone">
+                <input type="file" id="rep-photo" accept="image/*" required>
+                <strong>Add a photo</strong>
+                <div class="muted-text">Click or drop an image file (required)</div>
+              </div>
+              <span id="rep-photo-error" class="field-error"></span>
+              <div id="photo-preview-wrap" class="photo-preview-wrap hidden">
+                <img id="photo-preview-img" alt="Uploaded item preview">
+                <button type="button" id="remove-photo-btn" class="btn btn-ghost btn-sm">Remove photo</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="rep-contact">How should we reach you? *</label>
+              <select id="rep-contact">
+                <option value="Through RECLAIM only">Through RECLAIM only</option>
+                <option value="In-app chat + Phone">In-app chat + Phone</option>
+                <option value="BMSCE Email">BMSCE Email</option>
+              </select>
+              <span id="rep-contact-error" class="field-error"></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="form-actions">
+          <button type="submit" id="rep-submit-btn" class="btn btn-primary btn-lg">Publish Listing</button>
+          <a href="dashboard.html" class="btn btn-ghost btn-lg">Cancel</a>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

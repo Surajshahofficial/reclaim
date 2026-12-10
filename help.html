@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help &amp; FAQ — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="help">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+
+  <main class="container section-sm">
+    <!-- Frequently Asked Questions accordion -->
+    <div class="page-header fade-up">
+      <h1>Help &amp; Frequently Asked Questions</h1>
+      <p class="muted-text">Everything you need to know about reporting, claiming, and collecting items at BMSCE.</p>
+    </div>
+
+    <div class="faq-list fade-up">
+      <div class="card faq-item open">
+        <button type="button" class="faq-question" aria-expanded="true">How do I claim an item I see in Browse?</button>
+        <div class="faq-answer">
+          Sign in to your account, open the item page, and click <strong>"This is mine — claim it"</strong>. Describe unique details only the owner would know (such as lockscreen wallpaper, stickers, or contents inside a bag). Campus admins will review your proof and update your claim status under <strong>My Claims</strong>.
+        </div>
+      </div>
+
+      <div class="card faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Where should I hand in a found item on campus?</button>
+        <div class="faq-answer">
+          You can submit a Found report on RECLAIM and drop the item off at the <strong>Admin Block Lost &amp; Found Counter</strong>, the <strong>Main Gate Security Cabin</strong>, or your department office. Mention the exact drop-off spot in the "Where is it kept right now?" field.
+        </div>
+      </div>
+
+      <div class="card faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">Why can’t I delete one of my listings from the Dashboard?</button>
+        <div class="faq-answer">
+          To protect active claimants, listings with a <strong>Pending Review</strong> claim cannot be deleted until an admin approves or rejects the claim.
+        </div>
+      </div>
+
+      <div class="card faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">What photo formats and sizes are supported?</button>
+        <div class="faq-answer">
+          You can upload JPG, PNG, or WebP images up to 5 MB. RECLAIM automatically compresses photos in your browser to keep storage fast and lightweight.
+        </div>
+      </div>
+
+      <div class="card faq-item">
+        <button type="button" class="faq-question" aria-expanded="false">What should I bring when collecting an approved item?</button>
+        <div class="faq-answer">
+          Carry your <strong>BMSCE Student/Staff ID card</strong> and your listing report code (for example, <code>RC-8P2X7</code>) when visiting the custody desk for handover.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

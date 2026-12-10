@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Items — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="browse">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+
+  <main class="container section-sm">
+    <div class="section-header">
+      <div>
+        <h1>Browse items</h1>
+        <p class="muted-text">Every active lost and found listing on campus.</p>
+      </div>
+      <a href="report.html?type=found" class="btn btn-primary">Report a found item</a>
+    </div>
+
+    <!-- Quick category pill strip & Ask AI smart filter -->
+    <div id="browse-cat-strip" class="cat-pill-strip"></div>
+
+    <form id="browse-ai-form" class="card ai-box">
+      <div class="ai-input-row">
+        <input type="text" id="browse-ai-input" placeholder='Describe it your way — "lost my black earbuds near the library"' aria-label="Smart AI search">
+        <button type="submit" class="btn btn-primary btn-sm">Ask AI →</button>
+      </div>
+      <div class="ai-try-row">
+        <span class="popular-label">TRY</span>
+        <button type="button" class="chip-btn" data-ai-try="black earbuds near the library">black earbuds near the library</button>
+        <button type="button" class="chip-btn" data-ai-try="my college ID card in CS block">my college ID card in CS block</button>
+        <button type="button" class="chip-btn" data-ai-try="found a steel water bottle">found a steel water bottle</button>
+      </div>
+    </form>
+
+    <!-- Filter controls: keyword, lost/found, category, location, sort -->
+    <section class="card filter-bar">
+      <div class="filter-controls-row">
+        <input type="search" id="filter-search" placeholder="Search by name or desc..." aria-label="Search listings">
+        <div class="pill-group" role="group" aria-label="Filter by report type">
+          <button type="button" class="pill-btn active" data-filter-type="all">All</button>
+          <button type="button" class="pill-btn" data-filter-type="lost">Lost</button>
+          <button type="button" class="pill-btn" data-filter-type="found">Found</button>
+        </div>
+        <select id="filter-category" aria-label="Filter by category">
+          <option value="all">All categories</option>
+        </select>
+        <select id="filter-location" aria-label="Filter by location">
+          <option value="all">All locations</option>
+        </select>
+        <select id="filter-sort" aria-label="Sort listings">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+        <button type="button" id="clear-filters-btn" class="btn btn-ghost btn-sm">Clear</button>
+      </div>
+    </section>
+
+    <div class="browse-meta-row">
+      <span id="browse-count" class="muted-text">0 listings</span>
+    </div>
+
+    <!-- Item cards grid & Load More pagination -->
+    <div id="browse-grid" class="items-grid"></div>
+
+    <div id="browse-empty" class="card empty-state hidden">
+      <h3>No matching listings</h3>
+      <p>Try broadening your keyword or resetting the category and location filters.</p>
+      <a href="report.html?type=lost" class="btn btn-primary">Report a Lost Item</a>
+    </div>
+
+    <div class="load-more-wrap">
+      <button type="button" id="load-more-btn" class="btn btn-ghost hidden">Load more</button>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/items.js"></script>
+</body>
+</html>

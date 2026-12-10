@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="messages">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+  <div class="app-shell">
+    <!-- Left workspace sidebar -->
+    <aside id="app-sidebar"></aside>
+
+    <!-- Two-pane private chat inbox (conversation list + message thread) -->
+    <main class="app-main">
+      <div class="page-header fade-up">
+        <h1>Messages</h1>
+        <p class="muted-text">Talk directly to the person who lost or found an item. Handovers still go through the desk.</p>
+      </div>
+
+      <section class="card inbox-shell fade-up">
+        <aside class="inbox-sidebar">
+          <div class="inbox-sidebar-title">Conversations</div>
+          <div id="conv-list" class="conv-list"></div>
+        </aside>
+
+        <div class="inbox-thread">
+          <div id="thread-empty-state" class="thread-empty-state">
+            <h3>Pick a conversation to read and reply.</h3>
+            <p>Choose a thread on the left, or click "Message the reporter" on any item listing.</p>
+          </div>
+
+          <div id="thread-active-pane" class="thread-active-pane hidden">
+            <div id="thread-header" class="thread-header"></div>
+            <div id="thread-messages" class="thread-messages"></div>
+            <form id="thread-send-form" class="thread-compose">
+              <textarea id="thread-input" rows="1" placeholder="Type a message (Enter to send)..." aria-label="Write a message"></textarea>
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/messages.js"></script>
+</body>
+</html>

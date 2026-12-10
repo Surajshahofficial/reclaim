@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — RECLAIM BMSCE</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="register">
+  <!-- Sticky top navigation bar -->
+  <header id="site-header"></header>
+
+  <main class="container">
+    <!-- Sign-up card (creates user in Supabase Auth + profiles table) -->
+    <section class="card auth-wrap fade-up">
+      <div class="auth-header">
+        <h1>Create your account</h1>
+        <p class="muted-text">Join the BMSCE Lost &amp; Found community.</p>
+      </div>
+
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="reg-name">Full Name *</label>
+          <input type="text" id="reg-name" placeholder="e.g., Priya Nair" required>
+          <span id="reg-name-error" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Email Address *</label>
+          <input type="email" id="reg-email" placeholder="priya@bmsce.ac.in" required>
+          <span id="reg-email-error" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-phone">Phone Number (optional)</label>
+          <input type="tel" id="reg-phone" placeholder="+91 98XXX XXXXX">
+          <span id="reg-phone-error" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Password * (min 6 characters)</label>
+          <div class="password-field">
+            <input type="password" id="reg-password" placeholder="Create a password" required>
+            <button type="button" class="toggle-pw-btn" data-toggle-pw="reg-password" aria-label="Show password">Show</button>
+          </div>
+          <span id="reg-password-error" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-confirm">Confirm Password *</label>
+          <div class="password-field">
+            <input type="password" id="reg-confirm" placeholder="Re-enter your password" required>
+            <button type="button" class="toggle-pw-btn" data-toggle-pw="reg-confirm" aria-label="Show password">Show</button>
+          </div>
+          <span id="reg-confirm-error" class="field-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Create Account</button>
+      </form>
+
+      <p class="auth-footer-link">
+        Already registered? <a href="login.html">Sign in</a>
+      </p>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="js/db.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/auth.js"></script>
+</body>
+</html>
