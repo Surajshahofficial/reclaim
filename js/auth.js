@@ -97,14 +97,16 @@
       }
     }
 
-    document.getElementById('show-forgot-btn')?.addEventListener('click', () => {
+    document.getElementById('show-forgot-btn')?.addEventListener('click', e => {
+      e.preventDefault();
       const typedEmail = document.getElementById('login-email')?.value.trim();
       const forgotEmail = document.getElementById('forgot-email');
       if (typedEmail && forgotEmail) forgotEmail.value = typedEmail;
       showAuthView('forgot');
     });
 
-    document.getElementById('back-to-login-btn')?.addEventListener('click', () => {
+    document.getElementById('back-to-login-btn')?.addEventListener('click', e => {
+      e.preventDefault();
       showAuthView('login');
     });
 
@@ -170,8 +172,12 @@
         if (forgotBtn) { forgotBtn.disabled = false; forgotBtn.textContent = 'Resend Reset Link'; }
       } catch (err) {
         if (forgotBtn) { forgotBtn.disabled = false; forgotBtn.textContent = 'Send Reset Link'; }
-        setFieldError('forgot-email', err.message || 'Could not send reset link.');
-        showToast(err.message || 'Could not send reset link.', 'error');
+        const rawMsg = err.message || 'Could not send reset link.';
+        const friendly = /rate limit/i.test(rawMsg)
+          ? 'Supabase email rate limit reached. Configure Custom SMTP in Supabase Auth settings or wait a few minutes.'
+          : rawMsg;
+        setFieldError('forgot-email', friendly);
+        showToast(friendly, 'error');
       }
     });
 
