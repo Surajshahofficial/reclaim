@@ -79,7 +79,16 @@
     }
 
     const params = new URLSearchParams(window.location.search);
-    const isRecovery = params.get('mode') === 'recovery' || window.location.hash.includes('type=recovery');
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const authError = params.get('error_description') || hashParams.get('error_description');
+    if (authError) {
+      showToast(authError, 'error');
+    }
+
+    const isRecovery =
+      params.get('mode') === 'recovery' ||
+      hashParams.get('type') === 'recovery' ||
+      window.location.hash.includes('type=recovery');
 
     client.auth.onAuthStateChange(event => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -164,7 +173,7 @@
         return;
       }
 
-      const redirectUrl = `${window.location.origin}${window.location.pathname}?mode=recovery`;
+      const redirectUrl = 'https://surajshahofficial.github.io/reclaim/login.html?mode=recovery';
       try {
         if (forgotBtn) { forgotBtn.disabled = true; forgotBtn.textContent = 'Sending link…'; }
         await sendPasswordReset(email, redirectUrl);
