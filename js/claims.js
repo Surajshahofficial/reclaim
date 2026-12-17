@@ -6,6 +6,8 @@
   'use strict';
 
   const {
+    getLocationName,
+    getLocationGuide,
     listItems,
     updateItem,
     listClaims,
@@ -47,7 +49,7 @@
     if (!listEl) return;
 
     const params = new URLSearchParams(window.location.search);
-    let activeTab = params.get('tab') === 'incoming' ? 'incoming' : 'submitted';
+    let activeTab = params.get('tab') === 'incoming' ? 'incoming' : (params.get('tab') === 'submitted' ? 'submitted' : 'auto');
 
     function syncTabs() {
       tabBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.claimsTab === activeTab));
@@ -65,10 +67,12 @@
       let submittedClaims = [];
       let incomingClaims = [];
       let myItems = [];
+      let allItems = [];
       let handovers = [];
 
       try {
-        myItems = await listItems({ userId: user.id });
+        allItems = await listItems();
+        myItems = allItems.filter(i => i.userId === user.id);
         const myItemIds = myItems.map(i => i.id);
         const [sub, inc, hnd] = await Promise.all([
           listClaims({ claimantId: user.id }),
@@ -83,7 +87,10 @@
         return;
       }
 
-      const pendingIncomingCount = incomingClaims.filter(c => c.status === 'pending').length;
+      const pendingIncomingCount = incomingClaims.filter(c => c.status === 'pending' || c.status === 'approved').length;
+      if (activeTab === 'auto') {
+        activeTab = incomingClaims.length > 0 ? 'incoming' : 'submitted';
+      }
       if (incomingBadge) {
         incomingBadge.textContent = String(pendingIncomingCount);
         incomingBadge.classList.toggle('hidden', pendingIncomingCount === 0);
@@ -104,21 +111,37 @@
         const cards = submittedClaims.map(claim => {
           const handover = handovers.find(h => h.claimId === claim.id);
 
-          // Show the 6-digit handover code and 30-minute expiry if approved
+          // Show the 6-digit handover code, 30-minute expiry, and exact campus pickup directions if approved
+          const claimedItem = allItems.find(i => i.id === claim.itemId);
           let handoverBox = null;
           if (handover && claim.status === 'approved') {
             const isExpired = new Date(handover.expiresAt).getTime() < Date.now();
+            const locName = claimedItem ? getLocationName(claimedItem.locationId) : 'Admin Block';
+            const pickupSpot = claimedItem && (claimedItem.custodyLocation || claimedItem.exactSpot)
+              ? `${claimedItem.custodyLocation || claimedItem.exactSpot} (${locName})`
+              : locName;
+
             handoverBox = el('div', { className: `handover-code-box${isExpired ? ' expired' : ''}` }, [
               el('div', {}, [
-                el('span', { className: 'meta-label', textContent: '6-Digit Handover Code' }),
-                el('strong', { className: 'handover-digits', textContent: handover.code })
+                el('span', { className: 'meta-label', textContent: '6-Digit Handover OTP (show only at pickup)' }),
+                el('strong', { className: 'handover-digits', textContent: handover.code }),
+                el('div', { className: 'handover-pickup-info', textContent: `Pickup at: ${pickupSpot} — ${claimedItem ? getLocationGuide(claimedItem.locationId) : ''}` })
               ]),
-              el('span', {
-                className: 'handover-expiry',
-                textContent: isExpired
-                  ? `Expired at ${formatDateTime(handover.expiresAt)}`
-                  : `Valid until ${formatDateTime(handover.expiresAt)} — show this at pickup`
-              })
+              el('div', { className: 'handover-right-col' }, [
+                el('span', {
+                  className: 'handover-expiry',
+                  textContent: isExpired
+                    ? `Expired at ${formatDateTime(handover.expiresAt)}`
+                    : `Valid until ${formatDateTime(handover.expiresAt)}`
+                }),
+                el('a', {
+                  href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`BMS College of Engineering ${locName} Bengaluru`)}`,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                  className: 'btn btn-ghost btn-sm',
+                  textContent: 'Open Campus Map ↗'
+                })
+              ])
             ]);
           }
 
@@ -274,29 +297,41 @@
 
           footerActions.append(noteInput, approveBtn, rejectBtn);
         } else if (claim.status === 'approved') {
-          if (handover) {
-            footerActions.appendChild(
-              el('div', { className: 'admin-handover-pill' }, [
-                el('strong', { textContent: `Code: ${handover.code}` }),
-                el('span', { textContent: ` · exp ${formatDateTime(handover.expiresAt)}` })
-              ])
-            );
-          }
+          const otpVerifyInput = el('input', {
+            type: 'text',
+            className: 'input-sm otp-verify-input',
+            maxlength: '6',
+            placeholder: 'Enter claimant 6-digit OTP…'
+          });
 
           const handoverBtn = el('button', {
             type: 'button',
             className: 'btn btn-success btn-sm',
-            textContent: 'Mark Handed Over / Returned',
+            textContent: 'Verify OTP & Mark Returned',
             onClick: async () => {
+              const entered = otpVerifyInput.value.trim();
+              if (handover) {
+                if (new Date(handover.expiresAt).getTime() < Date.now()) {
+                  showToast('This handover code has expired. Reject or contact admin to re-issue.', 'error');
+                  return;
+                }
+                if (entered !== handover.code) {
+                  showToast('Invalid 6-digit OTP code. Ask the claimant for their code.', 'error');
+                  otpVerifyInput.classList.add('input-error');
+                  otpVerifyInput.focus();
+                  return;
+                }
+              }
+              otpVerifyInput.classList.remove('input-error');
               try {
                 handoverBtn.disabled = true;
                 await updateClaim(claim.id, { status: 'handed_over', reviewedAt: new Date().toISOString() });
                 if (!claim.itemId.startsWith('feat_') && !claim.itemId.startsWith('locitm_')) {
                   await updateItem(claim.itemId, { status: 'recovered' });
                 }
-                await addNotification(claim.claimantId, `"${claim.itemTitle}" has been marked handed over & returned!`);
-                await addAuditLog(user.fullName, 'OWNER_HANDED_OVER', `Marked "${claim.itemTitle}" as handed over to ${claim.claimantName}.`);
-                showToast('Item marked as Returned!', 'success');
+                await addNotification(claim.claimantId, `"${claim.itemTitle}" has been verified via OTP and marked Returned!`);
+                await addAuditLog(user.fullName, 'OWNER_HANDED_OVER', `Verified OTP and marked "${claim.itemTitle}" as returned to ${claim.claimantName}.`);
+                showToast('OTP verified! Item marked as Returned.', 'success');
                 render();
               } catch (err) {
                 handoverBtn.disabled = false;
@@ -305,7 +340,7 @@
             }
           });
 
-          footerActions.appendChild(handoverBtn);
+          footerActions.append(otpVerifyInput, handoverBtn);
         } else if (claim.adminFeedback) {
           footerActions.appendChild(el('span', { className: 'muted-text', textContent: `Note: ${claim.adminFeedback}` }));
         }

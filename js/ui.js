@@ -425,7 +425,7 @@
       { href: 'browse.html', label: 'Browse items', id: 'browse' },
       { href: 'report.html?type=lost', label: 'Report lost', id: 'report-lost' },
       { href: 'report.html?type=found', label: 'Report found', id: 'report-found' },
-      { href: 'my-claims.html', label: 'My claims', id: 'claims' },
+      { href: 'my-claims.html', label: 'Claim management', id: 'claims' },
       { href: 'messages.html', label: 'Messages', id: 'messages', badge: unread },
       { href: 'profile.html', label: 'My profile', id: 'profile' }
     ];

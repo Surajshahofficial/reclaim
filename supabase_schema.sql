@@ -118,6 +118,8 @@ create table if not exists public.items (
   occurred_at timestamptz not null default now(),
   image_url text not null default '',
   contact_preference text not null default 'Through RECLAIM only',
+  exact_spot text not null default '',
+  verification_question text not null default '',
   custody_location text not null default '',
   private_details text not null default '',
   admin_note text not null default '',
@@ -406,4 +408,9 @@ cross join lateral (
 ) p
 on conflict (report_code) do nothing;
 
+notify pgrst, 'reload schema';
+
+-- Safe column upgrades if public.items already existed
+alter table public.items add column if not exists exact_spot text not null default '';
+alter table public.items add column if not exists verification_question text not null default '';
 notify pgrst, 'reload schema';

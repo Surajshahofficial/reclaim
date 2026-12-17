@@ -73,9 +73,9 @@
           </div>
         </section>
 
-        <!-- Section 2: Campus location + found-item custody & private detail -->
+        <!-- Section 2: Campus location + exact spot + security verification -->
         <section class="card section-card-form">
-          <div class="form-section-kicker">Where</div>
+          <div class="form-section-kicker">Where &amp; Security Verification</div>
           <div class="form-row-2">
             <div class="form-group">
               <label for="rep-location" id="rep-loc-label">Last seen at *</label>
@@ -85,18 +85,30 @@
               <span id="rep-location-error" class="field-error"></span>
             </div>
 
-            <div id="found-custody-wrap" class="form-group hidden">
-              <label for="rep-custody">Where is it now? *</label>
-              <input type="text" id="rep-custody" placeholder="e.g., Security desk, main gate">
-              <span id="rep-custody-error" class="field-error"></span>
+            <div class="form-group">
+              <label for="rep-exact-spot">Exact Spot / Floor / Room</label>
+              <input type="text" id="rep-exact-spot" placeholder="e.g., 2nd Floor Quiet Reading Zone, Desk 14">
             </div>
           </div>
 
-          <div id="found-private-wrap" class="form-group hidden">
-            <label for="rep-private">Private identifying detail</label>
-            <textarea id="rep-private" rows="2" placeholder="Something only the owner would know — never shown publicly."></textarea>
-            <span class="muted-text">Visible to the lost property desk only. Owners must describe it to claim the item.</span>
+          <div id="found-custody-wrap" class="form-group hidden">
+            <label for="rep-custody">Where is it now (Pickup Desk)? *</label>
+            <input type="text" id="rep-custody" placeholder="e.g., Security desk, main gate or Admin Block counter">
+            <span id="rep-custody-error" class="field-error"></span>
           </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="rep-verify-question">Security Challenge Question (blocks fake claims)</label>
+              <input type="text" id="rep-verify-question" placeholder="e.g., What sticker or wallpaper is on it?">
+            </div>
+
+            <div id="found-private-wrap" class="form-group hidden">
+              <label for="rep-private">Private Answer / Identifying Detail</label>
+              <input type="text" id="rep-private" placeholder="Hidden from public — used to verify true owner">
+            </div>
+          </div>
+          <span class="muted-text">Adding a security question + private detail stops non-owners from guessing and claiming your item.</span>
         </section>
 
         <!-- Section 3: Required photo upload & contact preference -->

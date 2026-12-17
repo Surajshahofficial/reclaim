@@ -11,6 +11,7 @@
     buildConversationKey,
     getCategoryName,
     getLocationName,
+    getLocationGuide,
     getCurrentUser,
     uploadPhoto,
     listItems,
@@ -420,12 +421,36 @@
       ])
     ]);
 
+    if (item.exactSpot) {
+      metaGrid.appendChild(el('div', { className: 'detail-meta-item' }, [
+        el('span', { className: 'meta-label', textContent: 'Exact Spot / Landmark' }),
+        el('strong', { textContent: item.exactSpot })
+      ]));
+    }
+
     if (item.reportType === 'found') {
       metaGrid.appendChild(el('div', { className: 'detail-meta-item' }, [
-        el('span', { className: 'meta-label', textContent: 'Where Item Is Now' }),
+        el('span', { className: 'meta-label', textContent: 'Where Item Is Now (Pickup)' }),
         el('strong', { textContent: item.custodyLocation || 'With Finder' })
       ]));
     }
+
+    const locationGuideCard = el('div', { className: 'location-guide-card' }, [
+      el('div', { className: 'location-guide-header' }, [
+        el('div', {}, [
+          el('span', { className: 'meta-label', textContent: 'Campus Location & Pickup Guide' }),
+          el('strong', { textContent: `${locName}${item.exactSpot ? ` — ${item.exactSpot}` : ''}` })
+        ]),
+        el('a', {
+          href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`BMS College of Engineering ${locName} Bengaluru`)}`,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          className: 'btn btn-ghost btn-sm',
+          textContent: 'Open Campus Map ↗'
+        })
+      ]),
+      el('p', { className: 'location-guide-text', textContent: getLocationGuide(item.locationId) })
+    ]);
 
     if (item.privateDetails) {
       metaGrid.appendChild(el('div', { className: 'detail-meta-item detail-admin-note' }, [
@@ -465,14 +490,22 @@
       );
     } else {
       const myItemClaims = await listClaims({ claimantId: user.id, itemId: item.id });
-      const existingClaim = myItemClaims.find(c => c.status === 'pending' || c.status === 'approved');
+      const existingClaim = myItemClaims.find(c => c.status === 'pending' || c.status === 'approved' || c.status === 'handed_over');
+      const rejectedClaim = myItemClaims.find(c => c.status === 'rejected');
 
       if (existingClaim) {
         actionsSection.appendChild(
           el('div', { className: 'info-banner' }, [
             el('span', { textContent: `Your claim status: ${formatStatusLabel(existingClaim.status)}. ` }),
-            el('a', { href: 'my-claims.html', textContent: 'View in My Claims' })
+            el('a', { href: 'my-claims.html', textContent: 'View in Claim Management' })
           ])
+        );
+      } else if (rejectedClaim) {
+        actionsSection.appendChild(
+          el('div', {
+            className: 'info-banner security-lock-banner',
+            textContent: 'Security Lock: Your previous claim on this item was rejected. Re-claiming is blocked to prevent unauthorized claims.'
+          })
         );
       } else if (item.status === 'recovered' || item.status === 'handover_pending') {
         actionsSection.appendChild(
@@ -519,8 +552,27 @@
         })
       );
 
-      // Claim / Found Match Form
+      // Claim / Found Match Form with Anti-Fake-Claim Verification
       const isLostItem = item.reportType === 'lost';
+      const usnInput = el('input', {
+        type: 'text',
+        id: 'claim-usn-input',
+        value: user.usn || '',
+        placeholder: 'e.g., 1BM23CS104 or Staff ID'
+      });
+      const usnError = el('span', { id: 'claim-usn-error', className: 'field-error' });
+
+      const challengeInput = item.verificationQuestion
+        ? el('input', {
+            type: 'text',
+            id: 'claim-challenge-input',
+            placeholder: 'Enter your answer to the verification question…'
+          })
+        : null;
+      const challengeError = item.verificationQuestion
+        ? el('span', { id: 'claim-challenge-error', className: 'field-error' })
+        : null;
+
       const claimTextarea = el('textarea', {
         id: 'claim-proof-input',
         rows: '4',
@@ -529,35 +581,84 @@
           : 'Describe unique details only the owner would know (stickers, contents, serial digits, marks)...'
       });
       const claimError = el('span', { id: 'claim-proof-error', className: 'field-error' });
-      const claimForm = el('form', { className: 'stack-form' }, [
-        el('h3', { textContent: isLostItem ? 'Report Found Match / Handover' : 'Submit Ownership Claim' }),
-        el('p', {
-          className: 'muted-text',
-          textContent: isLostItem
-            ? 'The owner (or admin) will review your match and issue a 6-digit handover code.'
-            : 'The finder (or admin) will verify your proof and issue a 6-digit handover code upon approval.'
-        }),
+
+      const formGroups = [
         el('div', { className: 'form-group' }, [
-          el('label', { for: 'claim-proof-input', textContent: isLostItem ? 'Found / Verification Details *' : 'Ownership Proof *' }),
+          el('label', { for: 'claim-usn-input', textContent: 'Your BMSCE USN / Employee ID * (identity check)' }),
+          usnInput,
+          usnError
+        ])
+      ];
+
+      if (item.verificationQuestion && challengeInput) {
+        formGroups.push(
+          el('div', { className: 'form-group' }, [
+            el('label', { for: 'claim-challenge-input', textContent: `Security Question: ${item.verificationQuestion} *` }),
+            challengeInput,
+            challengeError
+          ])
+        );
+      }
+
+      formGroups.push(
+        el('div', { className: 'form-group' }, [
+          el('label', { for: 'claim-proof-input', textContent: isLostItem ? 'Found / Verification Details *' : 'Detailed Ownership Proof * (min 20 chars)' }),
           claimTextarea,
           claimError
-        ]),
+        ])
+      );
+
+      const claimForm = el('form', { className: 'stack-form' }, [
+        el('h3', { textContent: isLostItem ? 'Verified Found Match' : 'Verified Ownership Claim' }),
+        el('p', {
+          className: 'muted-text',
+          textContent: 'Protected against fake claims: you must verify your BMSCE ID and unique item details before receiving a 6-digit pickup OTP.'
+        }),
+        ...formGroups,
         el('div', { className: 'form-actions' }, [
-          el('button', { type: 'submit', className: 'btn btn-primary', textContent: isLostItem ? 'Submit Match' : 'Submit Claim' }),
+          el('button', { type: 'submit', className: 'btn btn-primary', textContent: isLostItem ? 'Submit Verified Match' : 'Submit Verified Claim' }),
           el('button', { type: 'button', className: 'btn btn-ghost', textContent: 'Cancel', onClick: () => claimPanel.classList.add('hidden') })
         ])
       ]);
 
       claimForm.addEventListener('submit', async e => {
         e.preventDefault();
-        const details = claimTextarea.value.trim();
-        if (details.length < 10) {
-          claimError.textContent = 'Please provide at least 10 characters of ownership details.';
-          claimTextarea.classList.add('input-error');
-          return;
+        usnError.textContent = '';
+        usnInput.classList.remove('input-error');
+        if (challengeError && challengeInput) {
+          challengeError.textContent = '';
+          challengeInput.classList.remove('input-error');
         }
         claimError.textContent = '';
         claimTextarea.classList.remove('input-error');
+
+        const usnVal = usnInput.value.trim().toUpperCase();
+        const challengeVal = challengeInput ? challengeInput.value.trim() : '';
+        const details = claimTextarea.value.trim();
+
+        let valid = true;
+        if (usnVal.length < 4) {
+          usnError.textContent = 'Enter your valid BMSCE USN or Staff ID.';
+          usnInput.classList.add('input-error');
+          valid = false;
+        }
+        if (item.verificationQuestion && challengeVal.length < 2) {
+          challengeError.textContent = 'Please answer the security verification question.';
+          challengeInput.classList.add('input-error');
+          valid = false;
+        }
+        if (details.length < 20) {
+          claimError.textContent = 'Please provide at least 20 characters of specific ownership details.';
+          claimTextarea.classList.add('input-error');
+          valid = false;
+        }
+        if (!valid) return;
+
+        const combinedProof = [
+          `BMSCE ID: ${usnVal}`,
+          item.verificationQuestion ? `Q: "${item.verificationQuestion}" → A: ${challengeVal}` : null,
+          `Proof: ${details}`
+        ].filter(Boolean).join(' | ');
 
         try {
           await createClaim({
@@ -566,11 +667,11 @@
             claimantId: user.id,
             claimantName: user.fullName,
             claimantEmail: user.email,
-            ownershipDetails: details
+            ownershipDetails: combinedProof
           });
-          await addNotification(item.userId, `${user.fullName} submitted a claim on "${item.title}".`);
-          await addAuditLog(user.fullName, 'CLAIM_SUBMITTED', `Submitted claim on ${item.reportCode} ("${item.title}").`);
-          showToast('Claim submitted! Track it in My Claims.', 'success');
+          await addNotification(item.userId, `${user.fullName} (${usnVal}) submitted a verified claim on "${item.title}".`);
+          await addAuditLog(user.fullName, 'CLAIM_SUBMITTED', `Submitted verified claim on ${item.reportCode} ("${item.title}").`);
+          showToast('Verified claim submitted! Track it in Claim Management.', 'success');
           setTimeout(() => window.location.reload(), 450);
         } catch (err) {
           showToast(err.message || 'Could not submit claim.', 'error');
@@ -723,6 +824,7 @@
       stepper,
       el('p', { className: 'detail-description', textContent: item.description }),
       metaGrid,
+      locationGuideCard,
       actionsSection,
       claimPanel,
       messagePanel,
@@ -775,6 +877,8 @@
     const removePhotoBtn = document.getElementById('remove-photo-btn');
     const foundCustodyWrap = document.getElementById('found-custody-wrap');
     const foundPrivateWrap = document.getElementById('found-private-wrap');
+    const exactSpotInput = document.getElementById('rep-exact-spot');
+    const verifyQuestionInput = document.getElementById('rep-verify-question');
     const custodyInput = document.getElementById('rep-custody');
     const privateInput = document.getElementById('rep-private');
     const submitBtn = document.getElementById('rep-submit-btn');
@@ -826,6 +930,8 @@
       }
       descInput.value = editingItem.description;
       contactInput.value = editingItem.contactPreference || 'Through RECLAIM only';
+      if (exactSpotInput) exactSpotInput.value = editingItem.exactSpot || '';
+      if (verifyQuestionInput) verifyQuestionInput.value = editingItem.verificationQuestion || '';
       custodyInput.value = editingItem.custodyLocation || '';
       privateInput.value = editingItem.privateDetails || '';
     } else {
@@ -882,6 +988,8 @@
       const dateVal = dateInput.value;
       const description = descInput.value.trim();
       const contactPreference = contactInput.value.trim();
+      const exactSpot = exactSpotInput ? exactSpotInput.value.trim() : '';
+      const verificationQuestion = verifyQuestionInput ? verifyQuestionInput.value.trim() : '';
       const custodyLocation = custodyInput.value.trim();
       const privateDetails = privateInput.value.trim();
 
@@ -927,6 +1035,8 @@
             occurredAt,
             description,
             contactPreference,
+            exactSpot,
+            verificationQuestion,
             imageDataUrl: currentImageUrl,
             custodyLocation: reportType === 'found' ? custodyLocation : '',
             privateDetails: reportType === 'found' ? privateDetails : '',
@@ -944,6 +1054,8 @@
             occurredAt,
             imageDataUrl: currentImageUrl,
             contactPreference,
+            exactSpot,
+            verificationQuestion,
             custodyLocation: reportType === 'found' ? custodyLocation : '',
             privateDetails: reportType === 'found' ? privateDetails : '',
             status: 'active',

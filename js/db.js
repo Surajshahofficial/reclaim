@@ -29,18 +29,18 @@
   ];
 
   const LOCATIONS = [
-    { id: 'loc_gate', name: 'Main Gate' },
-    { id: 'loc_library', name: 'Central Library' },
-    { id: 'loc_canteen', name: 'Canteen / Food Court' },
-    { id: 'loc_auditorium', name: 'Auditorium' },
-    { id: 'loc_classrooms', name: 'Classrooms & Corridors' },
-    { id: 'loc_labs', name: 'Laboratories' },
-    { id: 'loc_sports', name: 'Sports Ground' },
-    { id: 'loc_parking', name: 'Parking Area' },
-    { id: 'loc_bus', name: 'Bus Bay' },
-    { id: 'loc_hostel', name: 'Hostel Premises' },
-    { id: 'loc_admin', name: 'Admin Block' },
-    { id: 'loc_other', name: 'Other / Not sure' }
+    { id: 'loc_gate', name: 'Main Gate', guide: 'Bull Temple Road main entrance, next to the Security Cabin & Visitor Desk.' },
+    { id: 'loc_library', name: 'Central Library', guide: 'Central Library building (Ground & 2nd Floor Reference / Reading desks).' },
+    { id: 'loc_canteen', name: 'Canteen / Food Court', guide: 'Student Food Court & Vidyarthi Khaana area near the central quadrangle.' },
+    { id: 'loc_auditorium', name: 'Auditorium', guide: 'B.S. Narayan Auditorium & adjacent Seminar Hall lobby.' },
+    { id: 'loc_classrooms', name: 'Classrooms & Corridors', guide: 'Academic blocks (PJ Block, Mechanical Block, & CSE/ECE corridors).' },
+    { id: 'loc_labs', name: 'Laboratories', guide: 'Departmental Labs & IoT / Computing Innovation Centres.' },
+    { id: 'loc_sports', name: 'Sports Ground', guide: 'Outdoor Sports Ground, Basketball Court & Indoor Sports Complex.' },
+    { id: 'loc_parking', name: 'Parking Area', guide: 'Student Two-Wheeler & Four-Wheeler Parking Shed.' },
+    { id: 'loc_bus', name: 'Bus Bay', guide: 'College Bus Bay & BMTC stop outside the campus gate.' },
+    { id: 'loc_hostel', name: 'Hostel Premises', guide: 'BMSCE Boys & Girls Hostel blocks and common rooms.' },
+    { id: 'loc_admin', name: 'Admin Block', guide: 'Administrative Block — Ground Floor Lost & Found / Security Counter.' },
+    { id: 'loc_other', name: 'Other / Not sure', guide: 'Check the Admin Block Lost & Found Counter for central drop-offs.' }
   ];
 
   function daysAgo(days) {
@@ -231,6 +231,8 @@
       occurredAt: row.occurred_at,
       imageDataUrl: row.image_url || '',
       contactPreference: row.contact_preference || '',
+      exactSpot: row.exact_spot || '',
+      verificationQuestion: row.verification_question || '',
       custodyLocation: row.custody_location || '',
       privateDetails: row.private_details || '',
       adminNote: row.admin_note || '',
@@ -316,6 +318,11 @@
   function getLocationName(locationId) {
     const loc = LOCATIONS.find(l => l.id === locationId);
     return loc ? loc.name : 'Other / Not sure';
+  }
+
+  function getLocationGuide(locationId) {
+    const loc = LOCATIONS.find(l => l.id === locationId);
+    return loc ? loc.guide : 'Check the Admin Block Lost & Found Counter.';
   }
 
   // ---- Auth & Profiles ----
@@ -606,6 +613,8 @@
         occurred_at: item.occurredAt,
         image_url: item.imageDataUrl,
         contact_preference: item.contactPreference,
+        exact_spot: item.exactSpot || '',
+        verification_question: item.verificationQuestion || '',
         custody_location: item.custodyLocation || '',
         private_details: item.privateDetails || '',
         admin_note: item.adminNote || '',
@@ -640,6 +649,8 @@
     if (fields.occurredAt !== undefined) payload.occurred_at = fields.occurredAt;
     if (fields.imageDataUrl !== undefined) payload.image_url = fields.imageDataUrl;
     if (fields.contactPreference !== undefined) payload.contact_preference = fields.contactPreference;
+    if (fields.exactSpot !== undefined) payload.exact_spot = fields.exactSpot;
+    if (fields.verificationQuestion !== undefined) payload.verification_question = fields.verificationQuestion;
     if (fields.custodyLocation !== undefined) payload.custody_location = fields.custodyLocation;
     if (fields.privateDetails !== undefined) payload.private_details = fields.privateDetails;
     if (fields.adminNote !== undefined) payload.admin_note = fields.adminNote;
@@ -1243,6 +1254,7 @@
     buildConversationKey,
     getCategoryName,
     getLocationName,
+    getLocationGuide,
     getCurrentUser,
     signIn,
     signUp,
