@@ -6,12 +6,14 @@
   'use strict';
 
   const {
+    LOCATIONS,
     getCurrentUser,
     getUnreadCount,
     signOut,
     getSettings,
     getCategoryName,
-    getLocationName
+    getLocationName,
+    getLocationGuide
   } = global.ReclaimDB;
 
   // Safe helper to create HTML elements without XSS (uses textContent)
@@ -524,6 +526,69 @@
     return { type, category, location, q: keywords };
   }
 
+  // Interactive visual BMSCE Campus Map widget with clickable building pins & pulsing active marker
+  const MAP_COORDS = {
+    loc_gate:       { x: 14, y: 78, short: 'Main Gate' },
+    loc_bus:        { x: 6,  y: 86, short: 'Bus Bay' },
+    loc_parking:    { x: 26, y: 82, short: 'Parking' },
+    loc_admin:      { x: 32, y: 58, short: 'Admin Block' },
+    loc_auditorium: { x: 48, y: 66, short: 'Auditorium' },
+    loc_library:    { x: 52, y: 40, short: 'Library' },
+    loc_classrooms: { x: 70, y: 48, short: 'Classrooms' },
+    loc_labs:       { x: 78, y: 26, short: 'Labs' },
+    loc_canteen:    { x: 40, y: 24, short: 'Canteen' },
+    loc_sports:     { x: 20, y: 26, short: 'Sports' },
+    loc_hostel:     { x: 86, y: 76, short: 'Hostel' },
+    loc_other:      { x: 56, y: 82, short: 'Other' }
+  };
+
+  function createCampusMapWidget(opts) {
+    const activeId = opts.activeLocationId || 'all';
+    const counts = opts.counts || {};
+    const onSelect = typeof opts.onSelect === 'function' ? opts.onSelect : null;
+
+    const wrap = el('div', { className: 'campus-map-widget' });
+    const canvas = el('div', { className: 'campus-map-canvas' });
+
+    // Road & campus green zones background grid
+    canvas.appendChild(el('div', { className: 'map-road-bottom', textContent: 'Bull Temple Road (Main Entrance)' }));
+    canvas.appendChild(el('div', { className: 'map-zone-quad', textContent: 'BMSCE Campus Quadrangle' }));
+
+    Object.entries(MAP_COORDS).forEach(([locId, pos]) => {
+      const isActive = activeId === locId;
+      const count = counts[locId];
+      const label = count !== undefined ? `${pos.short} (${count})` : pos.short;
+
+      const pin = el('button', {
+        type: 'button',
+        className: `map-pin${isActive ? ' active' : ''}`,
+        dataset: { mapX: String(pos.x), mapY: String(pos.y), locId },
+        title: `${getLocationName(locId)} — ${getLocationGuide(locId)}`,
+        onClick: () => {
+          canvas.querySelectorAll('.map-pin').forEach(p => p.classList.remove('active'));
+          pin.classList.add('active');
+          infoName.textContent = getLocationName(locId);
+          infoGuide.textContent = getLocationGuide(locId);
+          if (onSelect) onSelect(locId);
+        }
+      }, [
+        el('span', { className: 'map-pin-dot' }),
+        el('span', { className: 'map-pin-label', textContent: label })
+      ]);
+      pin.style.left = `${pos.x}%`;
+      pin.style.top = `${pos.y}%`;
+      canvas.appendChild(pin);
+    });
+
+    const activeLoc = activeId !== 'all' ? activeId : 'loc_admin';
+    const infoName = el('strong', { textContent: activeId !== 'all' ? getLocationName(activeId) : 'Select any campus pin to filter or view directions' });
+    const infoGuide = el('span', { className: 'muted-text', textContent: activeId !== 'all' ? getLocationGuide(activeLoc) : 'Click a building marker on the BMSCE map above.' });
+
+    const infoBar = el('div', { className: 'campus-map-infobar' }, [infoName, infoGuide]);
+    wrap.append(canvas, infoBar);
+    return wrap;
+  }
+
   global.ReclaimUI = {
     el,
     formatDate,
@@ -535,6 +600,7 @@
     confirmDialog,
     createCategoryIcon,
     createItemCard,
+    createCampusMapWidget,
     renderHeader,
     renderFooter,
     renderUserSidebar,

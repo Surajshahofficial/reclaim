@@ -41,6 +41,7 @@
     confirmDialog,
     createCategoryIcon,
     createItemCard,
+    createCampusMapWidget,
     formatDate,
     formatDateTime,
     formatRelativeTime,
@@ -270,6 +271,36 @@
     if (sortSelect) sortSelect.value = state.sort;
     renderCatStrip();
 
+    // Interactive Campus Map toggle on browse.html
+    const mapToggleBtn = document.getElementById('toggle-browse-map-btn');
+    const mapPanel = document.getElementById('browse-map-panel');
+    const mapMount = document.getElementById('browse-map-mount');
+
+    function renderBrowseMap() {
+      if (!mapMount) return;
+      const counts = {};
+      LOCATIONS.forEach(l => {
+        counts[l.id] = allActiveItems.filter(i => i.locationId === l.id).length;
+      });
+      const widget = createCampusMapWidget({
+        activeLocationId: state.location,
+        counts,
+        onSelect: locId => {
+          state.location = locId;
+          state.visibleCount = 9;
+          if (locationSelect) locationSelect.value = locId;
+          render();
+        }
+      });
+      mapMount.replaceChildren(widget);
+    }
+
+    mapToggleBtn?.addEventListener('click', () => {
+      const isHidden = mapPanel?.classList.toggle('hidden');
+      if (mapToggleBtn) mapToggleBtn.textContent = isHidden ? 'Show Campus Map' : 'Hide Campus Map';
+      if (!isHidden) renderBrowseMap();
+    });
+
     function syncTypePills() {
       typePills.forEach(btn => btn.classList.toggle('active', btn.dataset.filterType === state.type));
     }
@@ -446,10 +477,11 @@
           target: '_blank',
           rel: 'noopener noreferrer',
           className: 'btn btn-ghost btn-sm',
-          textContent: 'Open Campus Map ↗'
+          textContent: 'Google Maps ↗'
         })
       ]),
-      el('p', { className: 'location-guide-text', textContent: getLocationGuide(item.locationId) })
+      el('p', { className: 'location-guide-text', textContent: getLocationGuide(item.locationId) }),
+      createCampusMapWidget({ activeLocationId: item.locationId })
     ]);
 
     if (item.privateDetails) {

@@ -65,7 +65,16 @@
 
     <div class="browse-meta-row">
       <span id="browse-count" class="muted-text">0 listings</span>
+      <button type="button" id="toggle-browse-map-btn" class="btn btn-secondary btn-sm">Show Campus Map</button>
     </div>
+
+    <section id="browse-map-panel" class="card browse-map-panel hidden">
+      <div class="browse-map-header">
+        <strong>BMSCE Interactive Campus Map</strong>
+        <span class="muted-text">Click any building pin to filter items at that location</span>
+      </div>
+      <div id="browse-map-mount"></div>
+    </section>
 
     <!-- Item cards grid & Load More pagination -->
     <div id="browse-grid" class="items-grid"></div>
